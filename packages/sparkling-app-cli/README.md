@@ -34,6 +34,10 @@ sparkling run:android
 
 # Build and run on iOS simulator
 sparkling run:ios
+
+# HarmonyOS API 22+ (configure device signing in DevEco Studio first)
+sparkling doctor --platform harmony
+sparkling run:harmony --device <hdc-target>
 ```
 
 Run `sparkling --help` to see all available commands and options.

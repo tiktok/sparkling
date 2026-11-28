@@ -10,6 +10,7 @@ import {
   checkJdk,
   checkAndroidSdk,
   checkAdb,
+  checkHarmonySdk,
   checkXcode,
   checkCocoaPods,
   checkSimulator,
@@ -59,7 +60,7 @@ function buildAgentPrompt(failed: CheckResult[]): string {
 }
 
 export interface DoctorOptions {
-  platform: 'android' | 'ios' | 'all';
+  platform: 'android' | 'ios' | 'harmony' | 'all';
 }
 
 export async function doctor(opts: DoctorOptions): Promise<void> {
@@ -104,7 +105,15 @@ export async function doctor(opts: DoctorOptions): Promise<void> {
     }
   }
 
-  const allResults = [...generalResults, ...androidResults, ...iosResults];
+  const harmonyResults: CheckResult[] = [];
+  if (platform === 'harmony' || platform === 'all') {
+    const sdk = checkHarmonySdk();
+    harmonyResults.push(sdk);
+    console.log('');
+    console.log(ui.info('HarmonyOS:'));
+    console.log(formatCheckLine(sdk));
+  }
+  const allResults = [...generalResults, ...androidResults, ...iosResults, ...harmonyResults];
   const failed = allResults.filter((r) => r.status === 'fail');
   const warned = allResults.filter((r) => r.status === 'warn');
 

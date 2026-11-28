@@ -20,7 +20,7 @@ function parseFlags(argv: string[]): { name?: string; flags: CreateAppFlags } {
     .option('--no-install', 'Skip installing dependencies after creation')
     .option('--git', 'Initialize git repository')
     .option('--no-git', 'Skip git initialization')
-    .option('--namespace <namespace>', 'Android package / iOS bundle id')
+    .option('--namespace <namespace>', 'Android package, iOS bundle id and HarmonyOS bundle name')
     .option('--app-id <id>', 'Alias for namespace')
     .option('-v, --verbose', 'Enable verbose logging');
 

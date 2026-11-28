@@ -112,7 +112,7 @@ export function detectPackageManager(): string {
   }
 }
 
-export function showCompletionNotes(targetDir: string, packageManager?: string, didInstall = false): void {
+export function showCompletionNotes(targetDir: string, packageManager?: string, didInstall = false, hasHarmony = false): void {
   const formatScriptCommand = (script: string) => {
     const pm = packageManager ?? 'npm';
     return pm === 'npm' ? `${pm} run ${script}` : `${pm} ${script}`;
@@ -128,6 +128,7 @@ export function showCompletionNotes(targetDir: string, packageManager?: string, 
 
   nextSteps.push(formatScriptCommand('run:ios'));
   nextSteps.push(formatScriptCommand('run:android'));
+  if (hasHarmony) nextSteps.push(formatScriptCommand('build:harmony'));
 
   const tips = [
     'iOS: ensure Xcode Command Line Tools are installed.',

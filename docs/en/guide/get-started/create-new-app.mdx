@@ -26,6 +26,10 @@ npm run run:android
 
 # iOS
 npm run run:ios
+
+# HarmonyOS API 22+
+npm run build:harmony
+npm run run:harmony
 ```
 
 ### Add Sparkling methods as needed
@@ -47,14 +51,14 @@ npx sparkling build
 ### What you get
 
 - A Lynx app project (based on the default template)
-- Android and iOS native shells already wired for Sparkling
+- Android, iOS and HarmonyOS native shells already wired for Sparkling
 - A working JS ↔ native pipe method example (router)
 - Developer workflow commands (build / autolink / run)
 
 Key folders/files created by the default template:
 
 - `src/`: Lynx/React entry points and assets
-- `android/`, `ios/`: native shells wired to Sparkling SDK
+- `android/`, `ios/` and `harmony/` contain the native hosts
 - `app.config.ts`: build + routing config consumed by `sparkling-app-cli`
 - `package.json`: scripts (`dev`, `build`, `run:android`, `run:ios`)
 
@@ -66,3 +70,6 @@ Key folders/files created by the default template:
   - Android Studio / Android SDK (Android) / JDK 11
   - Xcode 16+ + iOS Simulator (iOS)
   - Ruby (≥3.2.6, &lt;3.4) for iOS build
+  - DevEco Studio with SDK 26.0.0 for HarmonyOS. Set `DEVECO_SDK_HOME` to the installation's `sdk` directory.
+
+Run `npm run build:harmony` from the app root to build a HAP. For device deployment, open `harmony/` in DevEco Studio and configure signing for the default product. Use `npm run run:harmony -- --device <hdc-target>` to select a connected device. The HarmonyOS host supports packaged Lynx pages, navigation and persistent storage. Media methods, native method autolinking and hot reload are currently available on Android and iOS only.

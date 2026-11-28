@@ -144,6 +144,15 @@ export async function copyTemplateWithVariables({
   }
 
   const allSkipFiles = new Set(['dist', 'node_modules', 'Pods', '.gradle', '.sparkling', ...skipFiles]);
+  // Local Harmony templates may already have been opened or built in DevEco Studio.
+  if (fs.existsSync(path.join(from, 'hvigorfile.ts'))) {
+    for (const generated of ['oh_modules', '.hvigor', '.cxx', 'build', 'BuildProfile.ets', '.idea', '.preview', 'local.properties']) {
+      allSkipFiles.add(generated);
+    }
+  }
+  if (from.endsWith(path.join('entry', 'src', 'main', 'resources', 'rawfile'))) {
+    allSkipFiles.add('sparkling');
+  }
 
   fs.mkdirSync(to, { recursive: true });
 

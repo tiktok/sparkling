@@ -253,13 +253,11 @@ export async function createSparklingApp(
     }
   }
 
+  const appName = packageName.includes("/") ? packageName.split("/").pop()! : packageName;
   builder.addStep({
     from: templateFolder,
     variables: {
-      // Record raw app name (without npm scope) and its PascalCase form for platform display names
-      appName: packageName.includes("/")
-        ? packageName.split("/").pop()!
-        : packageName,
+      appName,
       appNameCamel: toPascalCase(packageName),
       packageNamespace,
       version: version ?? "0.0.0",
@@ -273,7 +271,7 @@ export async function createSparklingApp(
         projectDir: config.targetDir,
         selection: androidDsl,
       });
-      applyPackageNamespace(config.targetDir, packageNamespace);
+      applyPackageNamespace(config.targetDir, packageNamespace, appName);
       ensureExecutable(path.join(config.targetDir, "android", "gradlew"));
     },
   });
@@ -329,7 +327,7 @@ export async function createSparklingApp(
     await initializeGitRepo(distFolder);
   }
 
-  showCompletionNotes(targetDir, packageManager, didInstall);
+  showCompletionNotes(targetDir, packageManager, didInstall, fs.existsSync(path.join(distFolder, 'harmony/build.mjs')));
 
   p.outro(ui.success('Happy hacking!'));
 }
