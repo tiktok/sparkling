@@ -43,7 +43,9 @@ This compiles the Lynx entries from `app.config.ts`, copies the bundles and imag
 
 To run on a device, open `harmony/` in DevEco Studio and configure signing for the default product with the generated app's bundle name. Connect a device running API 22 or later and run `pnpm run:harmony`. With multiple devices, use `pnpm run:harmony --device <hdc-target>`.
 
-The ArkTS host loads packaged Lynx pages, resolves `asset:///` images and exposes container IDs and route query parameters. It implements `router.open`, `router.close`, `storage.getItem` and `storage.setItem` through the Sparkling method bridge. Pass a `MethodRegistry` to `SparklingPage` to register additional ArkTS handlers. The media package, method autolinking and dev-server hot reload currently have Android/iOS implementations only.
+The ArkTS host loads packaged Lynx pages, resolves `asset:///` images and exposes container IDs, route query parameters and viewport insets. Its method bridge implements `router.open`, `router.close`, `storage.getItem`, `storage.setItem` and `storage.removeItem`. Pass a `MethodRegistry` to `SparklingPage` to register additional ArkTS handlers. The media package, method autolinking and dev-server hot reload currently have Android/iOS implementations only.
+
+The template registers the home page and subsequent pages in the same navigation stack. Page changes and app foreground/background transitions send `viewAppeared` and `viewDisappeared`, their iOS aliases `kHybridKitEventViewDidAppear` and `kHybridKitEventViewDidDisappear`, and `viewDisappearedWithType` with a `type` of `covered`, `destroy` or `appResignActive`.
 
 ## Android Host Selection During `run:android`
 
