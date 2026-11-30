@@ -150,7 +150,7 @@ program
 program
   .command('doctor')
   .description('Check if your environment is ready to build a Sparkling app')
-  .option('--platform <platform>', 'Platform to check: android|ios|harmony|all', 'all')
+  .option('--platform <platform>', 'Platform to check: android|ios|harmony|all')
   .action(async (opts) => {
     const raw = String(opts.platform ?? 'all').toLowerCase();
     const allowed = ['android', 'ios', 'harmony', 'all'];
@@ -158,7 +158,7 @@ program
     if (!allowed.includes(raw)) {
       console.warn(ui.warn(`Unknown platform "${opts.platform}", defaulting to 'all'.`));
     }
-    await doctor({ platform });
+    await doctor({ platform: opts.platform === undefined ? undefined : platform });
   });
 
 program.parse(process.argv);

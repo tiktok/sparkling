@@ -60,7 +60,9 @@ Key folders/files created by the default template:
 - `src/`: Lynx/React entry points and assets
 - `android/`, `ios/` and `harmony/` contain the native hosts
 - `app.config.ts`: build + routing config consumed by `sparkling-app-cli`
-- `package.json`: scripts (`dev`, `build`, `run:android`, `run:ios`)
+- `package.json`: scripts (`dev`, `build`, `run:android`, `run:ios`, `build:harmony`, `run:harmony`)
+
+The default `sparkling doctor` checks the HarmonyOS SDK when the project contains a HarmonyOS entry module. Use `--platform harmony` to check that SDK directly, or `--platform all` to require every platform.
 
 ### Prerequisites
 

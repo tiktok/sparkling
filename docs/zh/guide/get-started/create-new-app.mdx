@@ -59,7 +59,9 @@ npx sparkling build
 - `src/`：Lynx/React 入口和资源文件
 - `android/`、`ios/` 和 `harmony/` 分别包含三个平台的原生宿主
 - `app.config.ts`：由 `sparkling-app-cli` 使用的构建和路由配置
-- `package.json`：脚本（`dev`、`build`、`run:android`、`run:ios`）
+- `package.json`：脚本（`dev`、`build`、`run:android`、`run:ios`、`build:harmony`、`run:harmony`）
+
+默认执行 `sparkling doctor` 时，项目包含 HarmonyOS 入口模块才会检查鸿蒙 SDK。使用 `--platform harmony` 可单独检查鸿蒙，`--platform all` 则显式检查所有平台。
 
 ### 前置条件
 

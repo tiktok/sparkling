@@ -3,6 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 
 import chalk from 'chalk';
+import { existsSync } from 'node:fs';
 import { ui } from '../../utils/ui';
 import { verboseLog } from '../../utils/verbose';
 import {
@@ -60,11 +61,11 @@ function buildAgentPrompt(failed: CheckResult[]): string {
 }
 
 export interface DoctorOptions {
-  platform: 'android' | 'ios' | 'harmony' | 'all';
+  platform?: 'android' | 'ios' | 'harmony' | 'all';
 }
 
 export async function doctor(opts: DoctorOptions): Promise<void> {
-  const { platform } = opts;
+  const platform = opts.platform ?? 'all';
 
   console.log('');
   console.log(ui.headline('Sparkling Doctor'));
@@ -106,7 +107,8 @@ export async function doctor(opts: DoctorOptions): Promise<void> {
   }
 
   const harmonyResults: CheckResult[] = [];
-  if (platform === 'harmony' || platform === 'all') {
+  if (platform === 'harmony' || opts.platform === 'all' ||
+      (opts.platform === undefined && existsSync('harmony/entry/src/main/module.json5'))) {
     const sdk = checkHarmonySdk();
     harmonyResults.push(sdk);
     console.log('');
