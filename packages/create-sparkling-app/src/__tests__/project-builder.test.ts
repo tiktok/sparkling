@@ -128,7 +128,14 @@ describe('project builder and template utilities', () => {
     expect(copiedTemplateText).not.toContain('SPARKLING_REPO_ROOT');
     expect(copiedTemplateText).not.toContain('../../../packages/');
     expect(copiedTemplateText).not.toContain('workspace:*');
-    expect(copiedTemplateText).not.toContain('file:');
+    // npm packages must remain installable outside the monorepo. The Harmony
+    // host uses an OHPM file dependency on the HAR shipped in the same template.
+    const outsideHarmony = textFiles.filter(file => !file.startsWith(path.join(to, 'harmony') + path.sep));
+    expect(outsideHarmony.map(file => fs.readFileSync(file, 'utf8')).join('\n')).not.toContain('file:');
+    const entryPackage = JSON.parse(fs.readFileSync(path.join(to, 'harmony/entry/oh-package.json5'), 'utf8'));
+    expect(entryPackage.dependencies['@sparkling/runtime']).toBe('file:../sparkling');
+    expect(fs.existsSync(path.join(to, 'harmony/sparkling/Index.ets'))).toBe(true);
+    expect(fs.existsSync(path.join(to, 'harmony/oh_modules'))).toBe(false);
     expect(copiedTemplateText).not.toContain('project(":sparkling")');
     expect(copiedTemplateText).not.toContain('project(":sparkling-method")');
   });

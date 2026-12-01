@@ -22,3 +22,16 @@ ios/Pods/
 # OS files
 .DS_Store
 Thumbs.db
+
+harmony/**/oh_modules/
+harmony/**/build/
+harmony/.hvigor/
+harmony/**/.cxx/
+harmony/**/BuildProfile.ets
+harmony/.idea/
+harmony/.preview/
+harmony/local.properties
+harmony/entry/src/main/resources/rawfile/sparkling/
+harmony/**/*.p12
+harmony/**/*.p7b
+harmony/**/*.cer

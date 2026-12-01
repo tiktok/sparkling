@@ -97,7 +97,7 @@ export async function askNamespace(defaultNamespace: string, flags: { yes?: bool
   if (provided) return provided;
   if (!flags.yes) {
     const namespace = await p.text({
-      message: 'Package namespace (Android package / iOS bundle id)',
+      message: 'Package namespace (Android package, iOS bundle id and HarmonyOS bundle name)',
       defaultValue: defaultNamespace,
       placeholder: defaultNamespace,
       validate(value) {

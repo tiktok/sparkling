@@ -25,6 +25,10 @@ npm run run:android
 
 # iOS
 npm run run:ios
+
+# HarmonyOS API 22+
+npm run build:harmony
+npm run run:harmony
 ```
 
 ### 根据需要添加 Sparkling 方法
@@ -46,16 +50,18 @@ npx sparkling build
 ### 你将获得
 
 - 一个 Lynx 应用项目（基于默认模板）
-- 已为 Sparkling 配置好的 Android 和 iOS 原生 Shell
+- 已接入 Sparkling 的 Android、iOS 和 HarmonyOS 原生宿主
 - 一个可用的 JS 与原生管道方法示例（路由）
 - 开发工作流命令（build / autolink / run）
 
 默认模板创建的关键目录/文件：
 
 - `src/`：Lynx/React 入口和资源文件
-- `android/`、`ios/`：已接入 Sparkling SDK 的原生 Shell
+- `android/`、`ios/` 和 `harmony/` 分别包含三个平台的原生宿主
 - `app.config.ts`：由 `sparkling-app-cli` 使用的构建和路由配置
-- `package.json`：脚本（`dev`、`build`、`run:android`、`run:ios`）
+- `package.json`：脚本（`dev`、`build`、`run:android`、`run:ios`、`build:harmony`、`run:harmony`）
+
+默认执行 `sparkling doctor` 时，项目包含 HarmonyOS 入口模块才会检查鸿蒙 SDK。使用 `--platform harmony` 可单独检查鸿蒙，`--platform all` 则显式检查所有平台。
 
 ### 前置条件
 
@@ -64,3 +70,6 @@ npx sparkling build
 - 运行原生 Shell 需要：
   - Android Studio / Android SDK (Android) / JDK 11
   - Xcode 16+ + iOS Simulator (iOS)
+  - HarmonyOS 使用配套 DevEco Studio 和 26.0.0 SDK，将 `DEVECO_SDK_HOME` 指向 DevEco 安装目录内的 `sdk`。
+
+在应用根目录执行 `npm run build:harmony` 即可生成 HAP。真机运行前，在 DevEco Studio 中打开 `harmony/`，为 default 产品配置与应用包名匹配的签名。多台设备同时连接时，使用 `npm run run:harmony -- --device <hdc-target>` 指定设备。鸿蒙模板支持包内 Lynx 页面、路由和持久化存储。媒体方法、原生方法自动链接和热更新尚未适配。

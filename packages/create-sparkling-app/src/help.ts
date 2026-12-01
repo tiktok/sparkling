@@ -17,5 +17,6 @@ Quick start:
 
 After creating your project, use sparkling-app-cli to build and run:
   npx sparkling run:android
-  npx sparkling run:ios`);
+  npx sparkling run:ios
+  npm run run:harmony`);
 };

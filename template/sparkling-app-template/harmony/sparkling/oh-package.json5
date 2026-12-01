@@ -1,0 +1,12 @@
+{
+  "name": "@sparkling/runtime",
+  "version": "1.0.0",
+  "main": "Index.ets",
+  "dependencies": {
+    "@lynx/lynx": "3.9.0",
+    "@lynx/lynx_image_service": "3.9.0",
+    "@lynx/lynx_http_service": "3.9.0",
+    "@ohos/imageknifepro": "1.0.9",
+    "@lynx/primjs": "3.8.0-alpha.6"
+  }
+}
