@@ -97,6 +97,8 @@ object SparklingDebugTool {
         // tool: switches are no longer user-visible. Hosts that need a custom
         // subset can still call [setFlags] explicitly.
         applyFlags(DebugFlags())
+        // Start DebugRouter discovery even when the in-app inspector is hidden.
+        LynxDevToolService.INSTANCE.enableAllSessions()
         SparklingFloatingBallManager.install(application)
         SparklingFloatingBallManager.setEnabled(config.enableFloatingBall)
         if (config.enableFloatingBall || config.enableJsConsole) {
