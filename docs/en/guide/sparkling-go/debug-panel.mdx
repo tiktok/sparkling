@@ -73,6 +73,11 @@ This means a template-created app has the Debug Panel in its debug package by
 default, while its release package does not ship the panel, DebugRouter, or Lynx
 DevTool dependencies.
 
+To check the connection, launch the Android debug app or the iOS `SparklingGoInHouse`
+scheme and run `agent-lynx list-clients`. Open a Lynx page, then run
+`agent-lynx list-sessions --client <id>` with the app's client ID. Discovery
+starts at app launch; you don't need to open the Debug Panel.
+
 ### Custom Android host
 
 If you are integrating Sparkling into an existing Android app, keep the debug tool
@@ -120,6 +125,11 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 `setup()` enables the Lynx debug flags and DebugRouter integration. `setFloatingBallEnabled(true)`
 shows the bottom-left `sparkling` debugTag and wires the default tap action to the
 Debug Panel.
+
+The older `2.0.1` template links Lynx DevTool directly. Its development host
+needs both `DebugRouter/MessageTransceiverEnable` in the Podfile and
+`DebugRouter.instance().enableAllSessions()` at app launch. Guard the call and
+`import DebugRouter` with `#if DEBUG` in `SparklingGoApp.swift`.
 
 ## Log
 
