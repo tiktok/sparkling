@@ -1,0 +1,79 @@
+name: Build Playground Android
+description: Build the Sparkling Android Playground from a checked-out source tree.
+
+inputs:
+  project_root:
+    description: Path to the checked-out Sparkling repository
+    default: '.'
+  node_version:
+    description: Node.js version
+    default: '22.23.2'
+  pnpm_version:
+    description: Expected pnpm version, defaulting to the checkout's packageManager pin
+    default: ''
+  cache_pnpm:
+    description: Whether to use the shared pnpm cache
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node_version }}
+
+    # pnpm/action-setup is not on the tiktok org's allowed-actions list.
+    - name: Setup pnpm
+      shell: bash
+      working-directory: ${{ inputs.project_root }}
+      env:
+        COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        EXPECTED_PNPM_VERSION: ${{ inputs.pnpm_version }}
+      run: |
+        expected="$EXPECTED_PNPM_VERSION"
+        if [ -z "$expected" ]; then
+          expected=$(node -p 'require("./package.json").packageManager?.match(/^pnpm@([^+]+)/)?.[1] ?? ""')
+        fi
+        corepack enable
+        actual="$(pnpm --version)"
+        if [ "$actual" != "$expected" ]; then
+          echo "::error::pnpm $actual does not match expected version $expected"
+          exit 1
+        fi
+        store_path=$(pnpm store path --silent)
+        echo "PNPM_STORE_PATH=$store_path" >> "$GITHUB_ENV"
+
+    - name: Cache pnpm store
+      if: inputs.cache_pnpm == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.PNPM_STORE_PATH }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles(format('{0}/pnpm-lock.yaml', inputs.project_root)) }}
+        restore-keys: |
+          pnpm-store-${{ runner.os }}-
+
+    - name: Setup JDK
+      uses: actions/setup-java@v4
+      with:
+        java-version: '11'
+        distribution: 'temurin'
+
+    - name: Add Android platform-tools to PATH
+      shell: bash
+      run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ inputs.project_root }}
+      run: pnpm install --frozen-lockfile
+
+    - name: Build workspace dependencies
+      shell: bash
+      working-directory: ${{ inputs.project_root }}/packages/playground
+      run: pnpm build
+
+    - name: Build playground Android
+      shell: bash
+      working-directory: ${{ inputs.project_root }}/packages/playground
+      run: pnpm run:android

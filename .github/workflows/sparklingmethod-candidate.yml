@@ -1,5 +1,5 @@
 name: SparklingMethod Candidate CI
-run-name: SparklingMethod candidate ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }} ${{ inputs.shared_sha256 || 'f78e9aa40ec5a4af70c0294551814d68e1e6d98ee6ad19b476803222286d4dec' }}
+run-name: SparklingMethod candidate ${{ inputs.candidate_sha || '0a91610e9521fe6abc1b6c9243a28f23b8b28ab1' }} ${{ inputs.shared_sha256 || '2e4aa0c81559a460c136eba0c870a63e2741f1fe4495e39955335812a9e82a5e' }}${{ (inputs.platform || 'android') == 'android' && ' [android]' || '' }}
 
 on:
   push:
@@ -7,31 +7,42 @@ on:
       - feat/sparklingmethod-ci-pilot
   workflow_dispatch:
     inputs:
+      platform:
+        description: Platform to compile
+        type: choice
+        default: ios
+        options:
+          - ios
+          - android
       candidate_sha:
         description: Full SHA of the approved public candidate commit
         type: string
         required: true
       shared_sha256:
-        description: Expected SHA-256 of the shared source and test inventory
+        description: Expected SHA-256 of the platform source and test inventory (iOS Sources and Tests, or Android src)
         type: string
         required: true
 
 permissions:
   contents: read
 
+env:
+  CANDIDATE_SHA: ${{ inputs.candidate_sha || '0a91610e9521fe6abc1b6c9243a28f23b8b28ab1' }}
+  SHARED_SHA256: ${{ inputs.shared_sha256 || '2e4aa0c81559a460c136eba0c870a63e2741f1fe4495e39955335812a9e82a5e' }}
+
 jobs:
   candidate-build:
+    if: (inputs.platform || 'android') != 'android'
     name: Build SparklingGo with the candidate
     runs-on: macos-latest
     timeout-minutes: 45
     env:
-      CANDIDATE_SHA: ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }}
-      SHARED_SHA256: ${{ inputs.shared_sha256 || 'f78e9aa40ec5a4af70c0294551814d68e1e6d98ee6ad19b476803222286d4dec' }}
-      PACKAGE_PATH: candidate/packages/sparkling-method/ios
+      PLATFORM: ${{ (inputs.platform || 'android') }}
     steps:
       - name: Validate candidate identifiers
         shell: bash
         run: |
+          [[ "$PLATFORM" == ios ]]
           [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$SHARED_SHA256" =~ ^[0-9a-f]{64}$ ]]
 
@@ -45,7 +56,7 @@ jobs:
       - name: Check out candidate source
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }}
+          ref: ${{ inputs.candidate_sha || '0a91610e9521fe6abc1b6c9243a28f23b8b28ab1' }}
           path: candidate
           persist-credentials: false
 
@@ -54,7 +65,7 @@ jobs:
         run: |
           test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
           python3 workflow/.github/scripts/check_sparklingmethod_sources.py \
-            "$PACKAGE_PATH" --expect-sha256 "$SHARED_SHA256"
+            candidate/packages/sparkling-method/ios --expect-sha256 "$SHARED_SHA256"
 
       - name: Set up Ruby and CocoaPods
         uses: ruby/setup-ruby@v1
@@ -77,3 +88,41 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/sparklingmethod-build" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+  android-candidate-build:
+    if: (inputs.platform || 'android') == 'android'
+    name: Build SparklingGo Android with the candidate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate candidate identifiers
+        shell: bash
+        run: |
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SHARED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+
+      - name: Check out workflow scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: workflow
+          persist-credentials: false
+
+      - name: Check out candidate source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || '0a91610e9521fe6abc1b6c9243a28f23b8b28ab1' }}
+          path: candidate
+          persist-credentials: false
+
+      - name: Verify commit and shared source digest
+        shell: bash
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          python3 workflow/.github/scripts/check_sparklingmethod_sources.py \
+            candidate/packages/sparkling-method/android --platform android --expect-sha256 "$SHARED_SHA256"
+
+      - name: Build SparklingGo Android for the candidate
+        uses: ./workflow/.github/actions/build-playground-android
+        with:
+          project_root: candidate
+          cache_pnpm: 'false'
