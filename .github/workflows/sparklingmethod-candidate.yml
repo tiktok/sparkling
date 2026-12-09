@@ -1,0 +1,76 @@
+name: SparklingMethod Candidate CI
+run-name: SparklingMethod candidate ${{ inputs.candidate_sha }} ${{ inputs.shared_sha256 }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Full SHA of the approved public candidate commit
+        type: string
+        required: true
+      shared_sha256:
+        description: Expected SHA-256 of the shared source and test inventory
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  candidate-build:
+    name: Build SparklingGo with the candidate
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+      SHARED_SHA256: ${{ inputs.shared_sha256 }}
+      PACKAGE_PATH: candidate/packages/sparkling-method/ios
+    steps:
+      - name: Validate candidate identifiers
+        shell: bash
+        run: |
+          [[ "$CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SHARED_SHA256" =~ ^[0-9a-f]{64}$ ]]
+
+      - name: Check out workflow scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: workflow
+          persist-credentials: false
+
+      - name: Check out candidate source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+
+      - name: Verify commit and shared source digest
+        shell: bash
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          python3 workflow/.github/scripts/check_sparklingmethod_sources.py \
+            "$PACKAGE_PATH" --expect-sha256 "$SHARED_SHA256"
+
+      - name: Set up Ruby and CocoaPods
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          working-directory: candidate/packages/playground/ios
+
+      - name: Install candidate dependencies
+        working-directory: candidate/packages/playground/ios
+        run: |
+          bundle install
+          bundle exec pod install
+
+      - name: Build SparklingGo for the arm64 iOS simulator
+        working-directory: candidate/packages/playground/ios
+        run: |
+          xcodebuild -version
+          xcodebuild -workspace SparklingGo.xcworkspace \
+            -scheme SparklingGoInHouse -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/sparklingmethod-build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
