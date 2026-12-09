@@ -1,7 +1,10 @@
 name: SparklingMethod Candidate CI
-run-name: SparklingMethod candidate ${{ inputs.candidate_sha }} ${{ inputs.shared_sha256 }}${{ inputs.platform == 'android' && ' [android]' || '' }}
+run-name: SparklingMethod candidate ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }} ${{ inputs.shared_sha256 || 'f78e9aa40ec5a4af70c0294551814d68e1e6d98ee6ad19b476803222286d4dec' }}${{ (inputs.platform || 'ios') == 'android' && ' [android]' || '' }}
 
 on:
+  push:
+    branches:
+      - feat/sparklingmethod-bot-pilot
   workflow_dispatch:
     inputs:
       platform:
@@ -24,17 +27,17 @@ permissions:
   contents: read
 
 env:
-  CANDIDATE_SHA: ${{ inputs.candidate_sha }}
-  SHARED_SHA256: ${{ inputs.shared_sha256 }}
+  CANDIDATE_SHA: ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }}
+  SHARED_SHA256: ${{ inputs.shared_sha256 || 'f78e9aa40ec5a4af70c0294551814d68e1e6d98ee6ad19b476803222286d4dec' }}
 
 jobs:
   candidate-build:
-    if: inputs.platform != 'android'
+    if: (inputs.platform || 'ios') != 'android'
     name: Build SparklingGo with the candidate
     runs-on: macos-latest
     timeout-minutes: 45
     env:
-      PLATFORM: ${{ inputs.platform }}
+      PLATFORM: ${{ (inputs.platform || 'ios') }}
     steps:
       - name: Validate candidate identifiers
         shell: bash
@@ -53,7 +56,7 @@ jobs:
       - name: Check out candidate source
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.candidate_sha }}
+          ref: ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }}
           path: candidate
           persist-credentials: false
 
@@ -87,7 +90,7 @@ jobs:
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
   android-candidate-build:
-    if: inputs.platform == 'android'
+    if: (inputs.platform || 'ios') == 'android'
     name: Build SparklingGo Android with the candidate
     runs-on: ubuntu-latest
     steps:
@@ -107,7 +110,7 @@ jobs:
       - name: Check out candidate source
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.candidate_sha }}
+          ref: ${{ inputs.candidate_sha || 'b149bbe5be0f99f85693415cb3aca8e41cde71ea' }}
           path: candidate
           persist-credentials: false
 
