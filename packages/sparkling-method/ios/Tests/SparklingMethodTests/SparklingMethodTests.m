@@ -73,6 +73,16 @@
 }
 @end
 
+@interface SPKPublicNamelessMethod : SPKMethod
+@end
+
+@implementation SPKPublicNamelessMethod
+- (NSString *)methodName
+{
+    return nil;
+}
+@end
+
 @interface SPKPublicWebCallMessage : SPKMethodCallMessage
 @end
 
@@ -96,6 +106,23 @@
 
     [registry registerMethod:second forName:@"public.echo"];
     XCTAssertEqual([registry methodForName:@"public.echo"], second);
+}
+
+- (void)testRegistryRejectsMethodWithoutName
+{
+    SPKMethodRegistry *registry = [SPKMethodRegistry new];
+    XCTAssertFalse([registry registerMethod:[SPKPublicNamelessMethod new]]);
+    XCTAssertEqual(registry.methods.count, 0u);
+}
+
+- (void)testEventSubscriberEqualityFollowsCallback
+{
+    SPKMethodEventCallback callback = ^(NSString *eventName, NSDictionary *params) {};
+    SPKMethodEventSubscriber *first = [SPKMethodEventSubscriber subscriberWithCallback:callback];
+    SPKMethodEventSubscriber *second = [SPKMethodEventSubscriber subscriberWithCallback:callback];
+    XCTAssertEqualObjects(first, second);
+    XCTAssertEqual(first.hash, second.hash);
+    XCTAssertFalse([first isEqual:@"not a subscriber"]);
 }
 
 - (void)testRuntimeInvokesARegisteredMethod
@@ -226,7 +253,7 @@
 
     SPKMethodWebBridge *bridge = [[SPKMethodWebBridge alloc] initWithConfiguration:configuration];
     NSString *source = bridge.injectionScript.source;
-    XCTAssertTrue([source containsString:@"window.HostBridge.invoke"]);
+    XCTAssertTrue([source containsString:@"HostBridge.invoke = function"]);
     XCTAssertTrue([source containsString:@"messageHandlers.HostBridge"]);
 }
 
@@ -258,13 +285,18 @@
     XCTAssertEqual(message.engineType, SPKMethodEngineTypeWeb);
 
     NSString *callback = [bridge callbackJavaScriptWithResponse:@{ @"code" : @1 } forMessage:message];
-    XCTAssertTrue([callback containsString:@"window.HostBridge.callback"]);
+    XCTAssertTrue([callback containsString:@"HostBridge.callback("]);
     XCTAssertTrue([callback containsString:@"\"__sdk_version\":\"4.0\""]);
     XCTAssertTrue([callback containsString:@"\"__callback_id\":7"]);
 
     NSString *event = [bridge eventJavaScriptWithName:@"public.event" params:nil];
     XCTAssertTrue([event containsString:@"\"__event_id\":\"public.event\""]);
     XCTAssertTrue([event containsString:@"\"code\":1"]);
+
+    NSString *invalidCallback = [bridge callbackJavaScriptWithResponse:@{ @"data" : [NSObject new] } forMessage:message];
+    XCTAssertNotNil(invalidCallback);
+    XCTAssertTrue([invalidCallback containsString:@"\"code\":-5"]);
+    XCTAssertTrue([invalidCallback containsString:@"\"__callback_id\":7"]);
 }
 
 @end

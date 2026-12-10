@@ -21,6 +21,7 @@ final class SPKGlobalMethodMacroTests: XCTestCase {
             """,
             expandedSource: """
             extension ExampleMethod {
+
                 #if swift(>=5.10)
                 @_used
                 @_section("__DATA,SPKSwiftMethods")

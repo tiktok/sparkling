@@ -10,6 +10,9 @@ Pod::Spec.new do |s|
   s.ios.deployment_target = '14.0'
   s.frameworks       = 'Foundation'
   s.swift_version    = '5.10'
+  # The Swift macro host plugin is built from source on the installing machine,
+  # so no prebuilt binary is shipped and it matches the host architecture.
+  s.prepare_command  = 'bash Scripts/build_cocoapods_macro.sh'
   s.preserve_paths   = 'Release/SparklingMethodMacroPlugin'
 
   s.subspec 'Core' do |core|
