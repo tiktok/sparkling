@@ -46,16 +46,17 @@ pod 'SparklingMethod/Lynx'   # Only for Lynx containers.
 pod 'SparklingMethod/Macros' # For @SPKGlobalMethod in Swift targets.
 ```
 
-The bundled plugin is built from `Sources/SparklingMethodMacroPlugin` with
-`Scripts/build_cocoapods_macro.sh`. Rebuild it with the Xcode toolchain used
-for CocoaPods consumers when updating the macro implementation. The current
-binary targets Apple Silicon macOS, matching the existing SparklingMacro Pod.
+The plugin is not committed as a binary. `pod install` builds it from
+`Sources/SparklingMethodMacroPlugin` with `Scripts/build_cocoapods_macro.sh`
+(the podspec `prepare_command`; the Playground Podfile runs the same script for
+its local `:path` pod), so it always matches the installing machine's
+architecture and Swift toolchain.
 
 The Swift Package Manager product contains Core and the WebKit transport. Lynx
 integration is delivered by CocoaPods because it depends on the Lynx framework.
 
 `SPKMethodWebBridge` accepts any WebKit-based hybrid container, including a
-`WKWebView` subclass owned by HybridKit. Create it with
+`WKWebView` subclass owned by the host container. Create it with
 `initWithRuntime:configuration:` and attach it with `setupWithContainer:`;
 the bridge retains its CallRouter and Runtime. The Web codec preserves the legacy
 object initialization check and callback/event script templates.

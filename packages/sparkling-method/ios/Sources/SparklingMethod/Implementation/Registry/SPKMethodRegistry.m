@@ -57,6 +57,9 @@
 - (BOOL)registerMethod:(SPKMethod *)method
 {
     NSString *name = method.methodName;
+    if (name.length == 0) {
+        return NO;
+    }
     pthread_rwlock_wrlock(&_registryLock);
     if ([_innerMethods objectForKey:name]) {
         pthread_rwlock_unlock(&_registryLock);

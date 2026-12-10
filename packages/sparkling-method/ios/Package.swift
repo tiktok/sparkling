@@ -15,7 +15,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/Mantle/Mantle.git", exact: "2.2.0"),
-        .package(url: "https://github.com/swiftlang/swift-syntax.git", branch: "release/5.9.0"),
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", "509.0.0"..<"603.0.0"),
     ],
     targets: [
         .target(
@@ -35,7 +35,6 @@ let package = Package(
                 .headerSearchPath("Implementation/Registry"),
                 .headerSearchPath("Implementation/Runtime"),
                 .headerSearchPath("Implementation/Runtime/Internal"),
-                .unsafeFlags(["-fobjc-arc"]),
             ],
             linkerSettings: [
                 .linkedFramework("WebKit"),

@@ -140,6 +140,13 @@ post_install do |installer|
 
 end
 
+# CocoaPods skips prepare_command for :path pods, so build the SparklingMethod
+# macro plugin from source here before the Pod projects reference it.
+pre_install do |_installer|
+  script = File.expand_path('../../sparkling-method/ios/Scripts/build_cocoapods_macro.sh', __dir__)
+  system('bash', script) || abort('Failed to build SparklingMethodMacroPlugin')
+end
+
 # Pod projects are saved after post_install, so apply this to their final files.
 post_integrate do |_installer|
   Dir.glob(File.join(__dir__, 'Pods', '*.xcodeproj')).each do |project_path|
