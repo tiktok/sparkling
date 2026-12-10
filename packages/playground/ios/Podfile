@@ -1,4 +1,4 @@
-platform :ios, '14.0'
+platform :ios, '15.0'
 
 use_modular_headers!
 
@@ -140,12 +140,24 @@ post_install do |installer|
 
 end
 
+# CocoaPods skips prepare_command for :path pods, so build the SparklingMethod
+# macro plugin from source here before the Pod projects reference it.
+pre_install do |_installer|
+  script = File.expand_path('../../sparkling-method/ios/Scripts/build_cocoapods_macro.sh', __dir__)
+  system('bash', script) || abort('Failed to build SparklingMethodMacroPlugin')
+end
+
 # Pod projects are saved after post_install, so apply this to their final files.
 post_integrate do |_installer|
   Dir.glob(File.join(__dir__, 'Pods', '*.xcodeproj')).each do |project_path|
     pods_project = Xcodeproj::Project.open(project_path)
     pods_project.targets.each do |target|
       target.build_configurations.each do |config|
+        # Xcode 27 requires an iOS 15 minimum for simulator builds.
+        deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if Gem::Version.new(deployment_target || '0') < Gem::Version.new('15.0')
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+        end
         config.build_settings['SWIFT_ENABLE_EXPLICIT_MODULES'] = 'NO'
         if ['Sparkling-Router', 'Sparkling-Storage', 'Sparkling-Media'].include?(target.name)
           config.build_settings['SPK_METHOD_MACRO_PLUGIN'] = File.expand_path(

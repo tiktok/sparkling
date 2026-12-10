@@ -5,6 +5,7 @@
 #import "SPKMethodWebBridge.h"
 #import "SPKMethodCallMessage.h"
 #import "SPKMethodCallRouter.h"
+#import "SPKMethodStatus.h"
 
 @implementation SPKMethodWebBridgeConfiguration
 
@@ -117,7 +118,7 @@
     NSString *handlerName = self.configuration.messageHandlerName;
     NSString *invokeName = self.configuration.invokeMethodName;
     NSString *source = [NSString stringWithFormat:
-        @"(function(){try{window.%@=window.%@||{};window.%@.%@=function(params){if(typeof params==='string'){window.webkit.messageHandlers.%@.postMessage(params);}};}catch(e){}})();",
+        @"try { if (typeof %@ !== 'object') { %@ = {}; } %@.%@ = function(params) { if (typeof params === 'string') { webkit.messageHandlers.%@.postMessage(params); } }; } catch (e) {}",
         objectName, objectName, objectName, invokeName, handlerName];
     return [[WKUserScript alloc] initWithSource:source
                                   injectionTime:WKUserScriptInjectionTimeAtDocumentStart
@@ -212,6 +213,13 @@
     }
     payload[@"__params"] = response ?: @{};
     payload[@"__sdk_version"] = self.configuration.protocolVersion ?: @"";
+    if (![NSJSONSerialization isValidJSONObject:payload]) {
+        // Still settle the JS callback when a handler returns a non-JSON value.
+        payload[@"__params"] = @{
+            @"code" : @(SPKMethodStatusCodeInvalidResult),
+            @"msg" : @"The method result is not JSON serializable."
+        };
+    }
     return [self javaScriptForPayload:payload];
 }
 
@@ -241,7 +249,7 @@
     }
     NSString *objectName = self.configuration.javascriptObjectName;
     NSString *callbackName = self.configuration.callbackMethodName;
-    return [NSString stringWithFormat:@"window.%@&&window.%@.%@&&window.%@.%@(%@)",
+    return [NSString stringWithFormat:@";window.%@ && %@.%@ && %@.%@(%@)",
                                       objectName, objectName, callbackName, objectName, callbackName, JSON];
 }
 
