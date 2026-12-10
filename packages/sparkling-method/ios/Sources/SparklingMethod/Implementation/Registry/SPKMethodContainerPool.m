@@ -6,39 +6,35 @@
 
 @interface SPKMethodContainerPool ()
 
-@property (nonatomic, copy) NSMapTable<NSString *, id<SPKMethodContainerProtocol>> *containers;
+@property(nonatomic, copy) NSMapTable<NSString *, id<SPKMethodContainerProtocol>> *containers;
 
 @end
 
 @implementation SPKMethodContainerPool
 
-+ (instancetype)sharedPool
-{
-    static SPKMethodContainerPool *pool = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        pool = [SPKMethodContainerPool new];
-    });
-    return pool;
++ (instancetype)sharedPool {
+  static SPKMethodContainerPool *pool = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    pool = [SPKMethodContainerPool new];
+  });
+  return pool;
 }
 
-- (instancetype)init
-{
-    self = [super init];
-    if (self) {
-        _containers = [NSMapTable strongToWeakObjectsMapTable];
-    }
-    return self;
+- (instancetype)init {
+  self = [super init];
+  if (self) {
+    _containers = [NSMapTable strongToWeakObjectsMapTable];
+  }
+  return self;
 }
 
-- (void)setObject:(id<SPKMethodContainerProtocol>)object forKeyedSubscript:(NSString *)key
-{
-    [self.containers setObject:object forKey:key];
+- (void)setObject:(id<SPKMethodContainerProtocol>)object forKeyedSubscript:(NSString *)key {
+  [self.containers setObject:object forKey:key];
 }
 
-- (id<SPKMethodContainerProtocol>)objectForKeyedSubscript:(NSString *)key
-{
-    return [self.containers objectForKey:key];
+- (id<SPKMethodContainerProtocol>)objectForKeyedSubscript:(NSString *)key {
+  return [self.containers objectForKey:key];
 }
 
 @end
