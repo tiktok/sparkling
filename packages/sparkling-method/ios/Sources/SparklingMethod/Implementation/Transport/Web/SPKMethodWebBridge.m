@@ -5,6 +5,7 @@
 #import "SPKMethodWebBridge.h"
 #import "SPKMethodCallMessage.h"
 #import "SPKMethodCallRouter.h"
+#import "SPKMethodStatus.h"
 
 @implementation SPKMethodWebBridgeConfiguration
 
@@ -212,6 +213,13 @@
     }
     payload[@"__params"] = response ?: @{};
     payload[@"__sdk_version"] = self.configuration.protocolVersion ?: @"";
+    if (![NSJSONSerialization isValidJSONObject:payload]) {
+        // Still settle the JS callback when a handler returns a non-JSON value.
+        payload[@"__params"] = @{
+            @"code" : @(SPKMethodStatusCodeInvalidResult),
+            @"msg" : @"The method result is not JSON serializable."
+        };
+    }
     return [self javaScriptForPayload:payload];
 }
 

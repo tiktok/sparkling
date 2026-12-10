@@ -21,9 +21,7 @@
 
 + (instancetype)subscriberWithCallback:(SPKMethodEventCallback)callback timestamp:(NSTimeInterval)timestamp
 {
-    if (!callback) {
-        return nil;
-    }
+    // A nil callback yields a subscriber whose receiveEvent: returns NO, so the center drops it on publication.
     return [[self alloc] initWithDeliveryCallback:callback timestamp:timestamp];
 }
 
@@ -50,17 +48,21 @@
     return YES;
 }
 
-- (BOOL)isEqual:(SPKMethodEventSubscriber *)object
+- (BOOL)isEqual:(id)object
 {
     if (self == object) {
         return YES;
     }
-    return object.callback && object.callback == self.callback;
+    if (![object isKindOfClass:SPKMethodEventSubscriber.class]) {
+        return NO;
+    }
+    SPKMethodEventSubscriber *subscriber = object;
+    return subscriber.callback && subscriber.callback == self.callback;
 }
 
 - (NSUInteger)hash
 {
-    return 0;
+    return [self.callback hash];
 }
 
 @end

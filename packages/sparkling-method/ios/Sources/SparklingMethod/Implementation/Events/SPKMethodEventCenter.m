@@ -120,28 +120,38 @@ static const NSTimeInterval SPKMethodEventDefaultEffectiveDuration = 5 * 60;
 
     [self.eventQueueLock unlock];
 
-    // Send event to its subscribers.
+    // Deliver from a snapshot so subscriber code never runs while the lock is held.
     [self.eventSubscribersLock lock];
-    NSMutableArray<SPKMethodEventSubscriber *> *subscribers = self.eventSubscribers[event.eventName];
-    if (subscribers) {
-        NSMutableIndexSet *invalidIndexSet = [NSMutableIndexSet indexSet];
-        [subscribers enumerateObjectsUsingBlock:^(SPKMethodEventSubscriber *obj, NSUInteger idx, BOOL *stop) {
-            BOOL succeeded = [obj receiveEvent:event];
-            if (!succeeded) {
-                [invalidIndexSet addIndex:idx];
-            }
-        }];
-        if (invalidIndexSet.count > 0) {
-            [subscribers removeObjectsAtIndexes:invalidIndexSet];
+    NSArray<SPKMethodEventSubscriber *> *subscribers = [self.eventSubscribers[event.eventName] copy];
+    [self.eventSubscribersLock unlock];
+    if (subscribers.count == 0) {
+        return;
+    }
+
+    NSMutableArray<SPKMethodEventSubscriber *> *invalidSubscribers = [NSMutableArray array];
+    for (SPKMethodEventSubscriber *subscriber in subscribers) {
+        if (![subscriber receiveEvent:event]) {
+            [invalidSubscribers addObject:subscriber];
         }
+    }
+    if (invalidSubscribers.count == 0) {
+        return;
+    }
+
+    [self.eventSubscribersLock lock];
+    NSMutableArray<SPKMethodEventSubscriber *> *currentSubscribers = self.eventSubscribers[event.eventName];
+    for (SPKMethodEventSubscriber *subscriber in invalidSubscribers) {
+        [currentSubscribers removeObjectIdenticalTo:subscriber];
     }
     [self.eventSubscribersLock unlock];
 }
 
 - (BOOL)containsSubscriberForEventName:(NSString *)eventName
 {
-    NSArray<SPKMethodEventSubscriber *> *subscribers = self.eventSubscribers[eventName];
-    return subscribers.count != 0;
+    [self.eventSubscribersLock lock];
+    NSUInteger count = self.eventSubscribers[eventName].count;
+    [self.eventSubscribersLock unlock];
+    return count != 0;
 }
 
 @end
