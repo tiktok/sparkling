@@ -6,29 +6,25 @@
 
 @implementation SPKMethodModel
 
-+ (MTLPropertyStorage)storageBehaviorForPropertyWithKey:(NSString *)propertyKey
-{
-    // Xcode 16 adds an optional-protocol marker to NSObject.debugDescription.
-    // It is readonly NSObject metadata and is never part of a method model.
-    if ([propertyKey isEqualToString:@"debugDescription"]) {
-        return MTLPropertyStorageNone;
-    }
-    return [super storageBehaviorForPropertyWithKey:propertyKey];
++ (MTLPropertyStorage)storageBehaviorForPropertyWithKey:(NSString *)propertyKey {
+  // Xcode 16 adds an optional-protocol marker to NSObject.debugDescription.
+  // It is readonly NSObject metadata and is never part of a method model.
+  if ([propertyKey isEqualToString:@"debugDescription"]) {
+    return MTLPropertyStorageNone;
+  }
+  return [super storageBehaviorForPropertyWithKey:propertyKey];
 }
 
-+ (NSDictionary *)JSONKeyPathsByPropertyKey
-{
-    return nil;
++ (NSDictionary *)JSONKeyPathsByPropertyKey {
+  return nil;
 }
 
-+ (NSSet<NSString *> *)requiredKeyPaths
-{
-    return nil;
++ (NSSet<NSString *> *)requiredKeyPaths {
+  return nil;
 }
 
-+ (NSDictionary *)defaultValues
-{
-    return nil;
++ (NSDictionary *)defaultValues {
+  return nil;
 }
 
 @end

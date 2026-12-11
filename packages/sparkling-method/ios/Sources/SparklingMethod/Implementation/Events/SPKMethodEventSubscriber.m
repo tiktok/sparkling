@@ -7,62 +7,59 @@
 
 @interface SPKMethodEventSubscriber ()
 
-@property (nonatomic, copy) SPKMethodEventCallback callback;
-@property (nonatomic, assign) NSTimeInterval timestamp;
+@property(nonatomic, copy) SPKMethodEventCallback callback;
+@property(nonatomic, assign) NSTimeInterval timestamp;
 
 @end
 
 @implementation SPKMethodEventSubscriber
 
++ (instancetype)subscriberWithCallback:(SPKMethodEventCallback)callback {
+  return [self subscriberWithCallback:callback timestamp:0];
+}
+
 + (instancetype)subscriberWithCallback:(SPKMethodEventCallback)callback
-{
-    return [self subscriberWithCallback:callback timestamp:0];
+                             timestamp:(NSTimeInterval)timestamp {
+  // A nil callback yields a subscriber whose receiveEvent: returns NO, so the center drops it on
+  // publication.
+  return [[self alloc] initWithDeliveryCallback:callback timestamp:timestamp];
 }
 
-+ (instancetype)subscriberWithCallback:(SPKMethodEventCallback)callback timestamp:(NSTimeInterval)timestamp
-{
-    // A nil callback yields a subscriber whose receiveEvent: returns NO, so the center drops it on publication.
-    return [[self alloc] initWithDeliveryCallback:callback timestamp:timestamp];
+- (instancetype)initWithDeliveryCallback:(SPKMethodEventCallback)callback
+                               timestamp:(NSTimeInterval)timestamp {
+  self = [super init];
+  if (self) {
+    _callback = [callback copy];
+    _timestamp = timestamp ? timestamp / 1000.0 : [[NSDate date] timeIntervalSince1970];
+  }
+  return self;
 }
 
-- (instancetype)initWithDeliveryCallback:(SPKMethodEventCallback)callback timestamp:(NSTimeInterval)timestamp
-{
-    self = [super init];
-    if (self) {
-        _callback = [callback copy];
-        _timestamp = timestamp ? timestamp / 1000.0 : [[NSDate date] timeIntervalSince1970];
+- (BOOL)receiveEvent:(SPKMethodEvent *)event {
+  if (!self.callback) {
+    return NO;
+  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (self.callback) {
+      self.callback(event.eventName, event.params);
     }
-    return self;
+  });
+  return YES;
 }
 
-- (BOOL)receiveEvent:(SPKMethodEvent *)event
-{
-    if (!self.callback) {
-        return NO;
-    }
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (self.callback) {
-            self.callback(event.eventName, event.params);
-        }
-    });
+- (BOOL)isEqual:(id)object {
+  if (self == object) {
     return YES;
+  }
+  if (![object isKindOfClass:SPKMethodEventSubscriber.class]) {
+    return NO;
+  }
+  SPKMethodEventSubscriber *subscriber = object;
+  return subscriber.callback && subscriber.callback == self.callback;
 }
 
-- (BOOL)isEqual:(id)object
-{
-    if (self == object) {
-        return YES;
-    }
-    if (![object isKindOfClass:SPKMethodEventSubscriber.class]) {
-        return NO;
-    }
-    SPKMethodEventSubscriber *subscriber = object;
-    return subscriber.callback && subscriber.callback == self.callback;
-}
-
-- (NSUInteger)hash
-{
-    return [self.callback hash];
+- (NSUInteger)hash {
+  return [self.callback hash];
 }
 
 @end
