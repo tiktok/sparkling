@@ -7,33 +7,33 @@
 
 @implementation SPKMethodCallRouter
 
-- (instancetype)initWithRuntime:(SPKMethodRuntime *)runtime
-{
-    NSParameterAssert(runtime);
-    self = [super init];
-    if (self) {
-        _runtime = runtime;
-    }
-    return self;
+- (instancetype)initWithRuntime:(SPKMethodRuntime *)runtime {
+  NSParameterAssert(runtime);
+  self = [super init];
+  if (self) {
+    _runtime = runtime;
+  }
+  return self;
 }
 
-- (void)handleCallMessage:(SPKMethodCallMessage *)message resultHandler:(SPKMethodResponseBlock)resultHandler
-{
-    SPKMethodInvocationHooks *hooks = self.hooksProvider ? self.hooksProvider(message) : nil;
-    [self.runtime invokeMethodNamed:message.methodName
-                            params:message.params
-                        engineType:message.engineType
-                             hooks:hooks
-                 completionHandler:^(SPKMethodStatusCode statusCode, NSDictionary *result, NSString *statusMessage) {
-        if (!resultHandler) {
-            return;
-        }
-        resultHandler(@{
-            @"code" : @(statusCode),
-            @"msg" : statusMessage ?: @"",
-            @"data" : result ?: @{},
-        });
-    }];
+- (void)handleCallMessage:(SPKMethodCallMessage *)message
+            resultHandler:(SPKMethodResponseBlock)resultHandler {
+  SPKMethodInvocationHooks *hooks = self.hooksProvider ? self.hooksProvider(message) : nil;
+  [self.runtime invokeMethodNamed:message.methodName
+                           params:message.params
+                       engineType:message.engineType
+                            hooks:hooks
+                completionHandler:^(SPKMethodStatusCode statusCode, NSDictionary *result,
+                                    NSString *statusMessage) {
+                  if (!resultHandler) {
+                    return;
+                  }
+                  resultHandler(@{
+                    @"code" : @(statusCode),
+                    @"msg" : statusMessage ?: @"",
+                    @"data" : result ?: @{},
+                  });
+                }];
 }
 
 @end
