@@ -7,43 +7,44 @@
 
 @implementation SPKMethodLynxTransportPool
 
-+ (NSMutableDictionary<NSString *, NSMapTable<NSString *, SPKMethodLynxTransport *> *> *)transportMaps
-{
-    static NSMutableDictionary<NSString *, NSMapTable<NSString *, SPKMethodLynxTransport *> *> *maps;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        maps = [NSMutableDictionary dictionary];
-    });
-    return maps;
++ (NSMutableDictionary<NSString *, NSMapTable<NSString *, SPKMethodLynxTransport *> *> *)
+    transportMaps {
+  static NSMutableDictionary<NSString *, NSMapTable<NSString *, SPKMethodLynxTransport *> *> *maps;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    maps = [NSMutableDictionary dictionary];
+  });
+  return maps;
 }
 
-+ (SPKMethodLynxTransport *)transportForContainerID:(NSString *)containerID moduleName:(NSString *)moduleName
-{
-    if (containerID.length == 0 || moduleName.length == 0) {
-        return nil;
-    }
-    @synchronized(self.transportMaps) {
-        return [self.transportMaps[moduleName] objectForKey:containerID];
-    }
++ (SPKMethodLynxTransport *)transportForContainerID:(NSString *)containerID
+                                         moduleName:(NSString *)moduleName {
+  if (containerID.length == 0 || moduleName.length == 0) {
+    return nil;
+  }
+  @synchronized(self.transportMaps) {
+    return [self.transportMaps[moduleName] objectForKey:containerID];
+  }
 }
 
-+ (void)setTransport:(SPKMethodLynxTransport *)transport forContainerID:(NSString *)containerID moduleName:(NSString *)moduleName
-{
-    if (containerID.length == 0 || moduleName.length == 0) {
-        return;
++ (void)setTransport:(SPKMethodLynxTransport *)transport
+      forContainerID:(NSString *)containerID
+          moduleName:(NSString *)moduleName {
+  if (containerID.length == 0 || moduleName.length == 0) {
+    return;
+  }
+  @synchronized(self.transportMaps) {
+    NSMapTable<NSString *, SPKMethodLynxTransport *> *map = self.transportMaps[moduleName];
+    if (transport) {
+      if (!map) {
+        map = [NSMapTable strongToWeakObjectsMapTable];
+        self.transportMaps[moduleName] = map;
+      }
+      [map setObject:transport forKey:containerID];
+    } else {
+      [map removeObjectForKey:containerID];
     }
-    @synchronized(self.transportMaps) {
-        NSMapTable<NSString *, SPKMethodLynxTransport *> *map = self.transportMaps[moduleName];
-        if (transport) {
-            if (!map) {
-                map = [NSMapTable strongToWeakObjectsMapTable];
-                self.transportMaps[moduleName] = map;
-            }
-            [map setObject:transport forKey:containerID];
-        } else {
-            [map removeObjectForKey:containerID];
-        }
-    }
+  }
 }
 
 @end
