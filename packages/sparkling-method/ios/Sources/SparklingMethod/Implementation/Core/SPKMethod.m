@@ -4,86 +4,76 @@
 
 #import "SPKMethod.h"
 
-static NSString * const SPKMethodCallHandlerKey = @"SPKMethodCallHandlerKey";
+static NSString *const SPKMethodCallHandlerKey = @"SPKMethodCallHandlerKey";
 
 @implementation SPKMethod
 
-- (instancetype)initWithContext:(SPKMethodContext *)context
-{
-    self = [super init];
-    if (self) {
-        _context = context;
-    }
-    return self;
+- (instancetype)initWithContext:(SPKMethodContext *)context {
+  self = [super init];
+  if (self) {
+    _context = context;
+  }
+  return self;
 }
 
-- (instancetype)initWithHandler:(SPKMethodCallHandler)callHandler
-{
-    self = [super init];
-    if (self) {
-        [self.context setStrongObject:[callHandler copy] forKey:SPKMethodCallHandlerKey];
-    }
-    return self;
+- (instancetype)initWithHandler:(SPKMethodCallHandler)callHandler {
+  self = [super init];
+  if (self) {
+    [self.context setStrongObject:[callHandler copy] forKey:SPKMethodCallHandlerKey];
+  }
+  return self;
 }
 
-- (SPKMethodEngineType)supportedEngineTypes
-{
-    return SPKMethodEngineTypeAll;
+- (SPKMethodEngineType)supportedEngineTypes {
+  return SPKMethodEngineTypeAll;
 }
 
-- (NSString *)methodName
-{
-    [self raiseExceptionWithSelector:_cmd];
-    return nil;
+- (NSString *)methodName {
+  [self raiseExceptionWithSelector:_cmd];
+  return nil;
 }
 
-- (SPKMethodContext *)context
-{
-    if (!_context) {
-        _context = [[[self.class contextClass] alloc] init];
-    }
-    return _context;
+- (SPKMethodContext *)context {
+  if (!_context) {
+    _context = [[[self.class contextClass] alloc] init];
+  }
+  return _context;
 }
 
-- (Class)paramModelClass
-{
-    return nil;
+- (Class)paramModelClass {
+  return nil;
 }
 
-- (Class)resultModelClass
-{
-    return nil;
+- (Class)resultModelClass {
+  return nil;
 }
 
-- (void)invokeWithParamModel:(SPKMethodModel *)paramModel completionHandler:(SPKMethodCompletionHandler)completionHandler
-{
-    SPKMethodCallHandler handler = self.context[SPKMethodCallHandlerKey];
+- (void)invokeWithParamModel:(SPKMethodModel *)paramModel
+           completionHandler:(SPKMethodCompletionHandler)completionHandler {
+  SPKMethodCallHandler handler = self.context[SPKMethodCallHandlerKey];
 
-    if (handler) {
-        handler(paramModel, completionHandler);
-        return;
-    }
+  if (handler) {
+    handler(paramModel, completionHandler);
+    return;
+  }
 
-    [self raiseExceptionWithSelector:_cmd];
+  [self raiseExceptionWithSelector:_cmd];
 }
 
-- (void)raiseExceptionWithSelector:(SEL)selector
-{
-    NSAssert(NO, @"The method '%@' should be implemented by subclass '%@'.", NSStringFromSelector(selector), NSStringFromClass(self.class));
+- (void)raiseExceptionWithSelector:(SEL)selector {
+  NSAssert(NO, @"The method '%@' should be implemented by subclass '%@'.",
+           NSStringFromSelector(selector), NSStringFromClass(self.class));
 }
 
-+ (Class)contextClass
-{
-    return SPKMethodContext.class;
++ (Class)contextClass {
+  return SPKMethodContext.class;
 }
 
-+ (BOOL)canUseLazyRegistration
-{
-    return self.methodName != nil;
++ (BOOL)canUseLazyRegistration {
+  return self.methodName != nil;
 }
 
-+ (NSString *)methodName
-{
-    return nil;
++ (NSString *)methodName {
+  return nil;
 }
 @end
