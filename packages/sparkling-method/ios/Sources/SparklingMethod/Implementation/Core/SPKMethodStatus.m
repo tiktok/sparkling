@@ -4,6 +4,7 @@
 
 #import "SPKMethodStatus.h"
 
+// Sync rehearsal: open MR mirrored before merge.
 @implementation SPKMethodStatus
 
 + (instancetype)statusWithStatusCode:(SPKMethodStatusCode)statusCode
