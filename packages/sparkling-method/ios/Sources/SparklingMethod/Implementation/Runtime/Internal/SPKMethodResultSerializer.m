@@ -6,33 +6,32 @@
 
 @implementation SPKMethodResultSerializer
 
-+ (NSDictionary *)JSONDictionaryFromModel:(SPKMethodModel *)model error:(NSError * __autoreleasing *)error
-{
-    if (error) {
-        *error = nil;
-    }
-    if (!model) {
-        return nil;
-    }
-    return [MTLJSONAdapter JSONDictionaryFromModel:model error:error];
++ (NSDictionary *)JSONDictionaryFromModel:(SPKMethodModel *)model
+                                    error:(NSError *__autoreleasing *)error {
+  if (error) {
+    *error = nil;
+  }
+  if (!model) {
+    return nil;
+  }
+  return [MTLJSONAdapter JSONDictionaryFromModel:model error:error];
 }
 
 + (NSDictionary *)resultDictionaryWithJSONDictionary:(NSDictionary *)dictionary
-                                          extraInfo:(id)extraInfo
-                                      statusMessage:(NSString *)statusMessage
-                                         copyToData:(BOOL)copyToData
-{
-    NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:dictionary];
-    if (copyToData) {
-        result[@"data"] = result.copy;
-    }
-    if ([extraInfo isKindOfClass:NSDictionary.class]) {
-        [result addEntriesFromDictionary:extraInfo];
-    } else if ([extraInfo isKindOfClass:NSString.class]) {
-        result[@"data"] = extraInfo;
-    }
-    result[@"__status_message__"] = statusMessage ?: @"";
-    return result.copy;
+                                           extraInfo:(id)extraInfo
+                                       statusMessage:(NSString *)statusMessage
+                                          copyToData:(BOOL)copyToData {
+  NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:dictionary];
+  if (copyToData) {
+    result[@"data"] = result.copy;
+  }
+  if ([extraInfo isKindOfClass:NSDictionary.class]) {
+    [result addEntriesFromDictionary:extraInfo];
+  } else if ([extraInfo isKindOfClass:NSString.class]) {
+    result[@"data"] = extraInfo;
+  }
+  result[@"__status_message__"] = statusMessage ?: @"";
+  return result.copy;
 }
 
 @end
