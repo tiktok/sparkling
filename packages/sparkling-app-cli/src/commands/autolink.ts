@@ -707,8 +707,8 @@ function injectAndroidDependencies(appGradlePath: string, modules: MethodModuleC
   const depIndent = depIndentMatch ? depIndentMatch[1] : '';
   const innerIndent = `${depIndent}    `;
 
-  const regularModules = modules.filter(m => !m.devtool && hasIosPodspec(m));
-  const devtoolModules = modules.filter(m => m.devtool && hasIosPodspec(m));
+  const regularModules = modules.filter(m => !m.devtool);
+  const devtoolModules = modules.filter(m => m.devtool);
   const regularLocalModules = regularModules.filter(m => !m.android?.mavenDependency);
   const regularRemoteModules = regularModules.filter(m => m.android?.mavenDependency);
 
