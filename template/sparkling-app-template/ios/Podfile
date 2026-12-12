@@ -1,4 +1,4 @@
-platform :ios, '12.0'
+platform :ios, '15.0'
 
 source 'https://cdn.cocoapods.org/'
 
@@ -118,4 +118,21 @@ post_install do |installer|
   ensure_embed_pods_frameworks_phase(project, 'SparklingGo', 'Pods-SparklingGo')
   ensure_embed_pods_frameworks_phase(project, 'SparklingGoInHouse', 'Pods-SparklingGoInHouse')
   project.save
+end
+
+# Xcode 27 requires iOS 15 or later, including dependency resource bundles.
+# Update the saved projects so this also covers incremental pod installations.
+post_integrate do |installer|
+  Dir.glob(File.join(__dir__, 'Pods', '*.xcodeproj')).each do |path|
+    project = Xcodeproj::Project.open(path)
+    project.targets.each do |target|
+      target.build_configurations.each do |config|
+        deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if Gem::Version.new(deployment_target || '0') < Gem::Version.new('15.0')
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+        end
+      end
+    end
+    project.save
+  end
 end

@@ -1,3 +1,5 @@
+import { withBase } from '@rspress/core/runtime';
+
 # Debug Panel
 
 Sparkling Debug Panel 是 Sparkling debug 构建里的端内调试面板。你可以不用连接
@@ -21,7 +23,7 @@ Sparkling Go 和默认应用模板已经在 debug-only 的宿主代码里完成�
 
 打开方式：点击屏幕最左下角蓝色的 `sparkling` 标签。
 
-<img src="/guide/sparkling-go/debug-panel-entry.png" width="300" alt="左下角 sparkling debugTag 入口" />
+<img src={withBase('/guide/sparkling-go/debug-panel-entry.png')} width="300" alt="左下角 sparkling debugTag 入口" />
 
 Release 构建不会显示这个标签。Sparkling 也不再安装双指长按入口，因此这个点击入口
 不会和 Lynx 自己的原生调试手势竞争。
@@ -66,6 +68,10 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 
 因此，模板创建出的 app 默认在 debug 包里有 Debug Panel；release 包不会带上这个
 面板，也不会带上 DebugRouter 或 Lynx DevTool 相关依赖。
+
+要验证连接，启动 Android debug 应用或运行 iOS 的 `SparklingGoInHouse` scheme，
+然后执行 `agent-lynx list-clients`。打开一个 Lynx 页面后，用应用的客户端 ID
+执行 `agent-lynx list-sessions --client <id>` 即可查看页面会话。应用启动时就会开启调试连接，无需打开 Debug Panel。
 
 ### 自定义 Android 宿主
 
@@ -113,11 +119,15 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 `setup()` 会启用 Lynx debug flags 和 DebugRouter 集成；`setFloatingBallEnabled(true)`
 会显示左下角 `sparkling` debugTag，并把默认点击行为接到 Debug Panel。
 
+`2.0.1` 旧模板直接链接了 Lynx DevTool。开发宿主需要在 Podfile 中引入
+`DebugRouter/MessageTransceiverEnable`，并在应用启动时调用 `DebugRouter.instance().enableAllSessions()`。
+在 `SparklingGoApp.swift` 中，用 `#if DEBUG` 分别包住该调用和 `import DebugRouter`。
+
 ## Log
 
 **Log** 页签展示当前 Lynx 页面产生的 JS console 输出。
 
-<img src="/guide/sparkling-go/debug-panel-log.png" width="320" alt="Sparkling Debug Panel Log 页签" />
+<img src={withBase('/guide/sparkling-go/debug-panel-log.png')} width="320" alt="Sparkling Debug Panel Log 页签" />
 
 你可以用它：
 
@@ -131,7 +141,7 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 
 **Sparkling Method** 页签记录 JS 到 native 的 method 调用。
 
-<img src="/guide/sparkling-go/debug-panel-method.png" width="320" alt="Sparkling Debug Panel Sparkling Method 页签" />
+<img src={withBase('/guide/sparkling-go/debug-panel-method.png')} width="320" alt="Sparkling Debug Panel Sparkling Method 页签" />
 
 你可以用它：
 
@@ -145,7 +155,7 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 
 **GlobalProps** 页签展示当前 live LynxView 的最新运行时快照。
 
-<img src="/guide/sparkling-go/debug-panel-globalprops.png" width="320" alt="Sparkling Debug Panel GlobalProps 页签" />
+<img src={withBase('/guide/sparkling-go/debug-panel-globalprops.png')} width="320" alt="Sparkling Debug Panel GlobalProps 页签" />
 
 你可以用它：
 

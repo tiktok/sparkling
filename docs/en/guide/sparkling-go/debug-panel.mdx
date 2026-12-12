@@ -1,3 +1,5 @@
+import { withBase } from '@rspress/core/runtime';
+
 # Debug Panel
 
 The Sparkling Debug Panel is the in-app inspector for Sparkling debug builds. Use
@@ -23,7 +25,7 @@ host wiring.
 To open the panel, tap the blue `sparkling` tag pinned to the bottom-left edge of
 the screen:
 
-<img src="/guide/sparkling-go/debug-panel-entry.png" width="300" alt="Bottom-left sparkling debugTag entry" />
+<img src={withBase('/guide/sparkling-go/debug-panel-entry.png')} width="300" alt="Bottom-left sparkling debugTag entry" />
 
 Release builds do not show the tag. Sparkling also no longer installs a
 two-finger long-press entry, so this click target does not compete with Lynx's
@@ -70,6 +72,11 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 This means a template-created app has the Debug Panel in its debug package by
 default, while its release package does not ship the panel, DebugRouter, or Lynx
 DevTool dependencies.
+
+To check the connection, launch the Android debug app or the iOS `SparklingGoInHouse`
+scheme and run `agent-lynx list-clients`. Open a Lynx page, then run
+`agent-lynx list-sessions --client <id>` with the app's client ID. Discovery
+starts at app launch; you don't need to open the Debug Panel.
 
 ### Custom Android host
 
@@ -119,11 +126,16 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 shows the bottom-left `sparkling` debugTag and wires the default tap action to the
 Debug Panel.
 
+The older `2.0.1` template links Lynx DevTool directly. Its development host
+needs both `DebugRouter/MessageTransceiverEnable` in the Podfile and
+`DebugRouter.instance().enableAllSessions()` at app launch. Guard the call and
+`import DebugRouter` with `#if DEBUG` in `SparklingGoApp.swift`.
+
 ## Log
 
 The **Log** tab shows JS console output emitted by the current Lynx page.
 
-<img src="/guide/sparkling-go/debug-panel-log.png" width="320" alt="Sparkling Debug Panel Log tab" />
+<img src={withBase('/guide/sparkling-go/debug-panel-log.png')} width="320" alt="Sparkling Debug Panel Log tab" />
 
 Use it to:
 
@@ -137,7 +149,7 @@ Use it to:
 
 The **Sparkling Method** tab records JS-to-native method invocations.
 
-<img src="/guide/sparkling-go/debug-panel-method.png" width="320" alt="Sparkling Debug Panel Sparkling Method tab" />
+<img src={withBase('/guide/sparkling-go/debug-panel-method.png')} width="320" alt="Sparkling Debug Panel Sparkling Method tab" />
 
 Use it to:
 
@@ -151,7 +163,7 @@ Use it to:
 
 The **GlobalProps** tab shows the latest runtime snapshot for the live LynxView.
 
-<img src="/guide/sparkling-go/debug-panel-globalprops.png" width="320" alt="Sparkling Debug Panel GlobalProps tab" />
+<img src={withBase('/guide/sparkling-go/debug-panel-globalprops.png')} width="320" alt="Sparkling Debug Panel GlobalProps tab" />
 
 Use it to:
 
