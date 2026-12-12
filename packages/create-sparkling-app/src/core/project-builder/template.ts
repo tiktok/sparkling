@@ -113,6 +113,7 @@ export async function copyTemplateWithVariables({
   packageName,
   renameFiles = { gitignore: '.gitignore' },
   skipFiles = [],
+  skipRootFiles = [],
   to,
   variables = {},
   version,
@@ -124,6 +125,8 @@ export async function copyTemplateWithVariables({
   packageName?: string;
   renameFiles?: Record<string, string>;
   skipFiles?: string[];
+  /** Names skipped only at this copy's root, not in nested resource directories. */
+  skipRootFiles?: string[];
   to: string;
   variables?: VariablesMap;
   version?: Record<string, string> | string;
@@ -143,7 +146,7 @@ export async function copyTemplateWithVariables({
     }
   }
 
-  const allSkipFiles = new Set(['dist', 'node_modules', 'Pods', '.gradle', '.sparkling', ...skipFiles]);
+  const allSkipFiles = new Set(['dist', 'node_modules', 'Pods', '.gradle', '.sparkling', ...skipFiles, ...skipRootFiles]);
   // Local Harmony templates may already have been opened or built in DevEco Studio.
   if (fs.existsSync(path.join(from, 'hvigorfile.ts'))) {
     for (const generated of ['oh_modules', '.hvigor', '.cxx', 'build', 'BuildProfile.ets', '.idea', '.preview', 'local.properties']) {

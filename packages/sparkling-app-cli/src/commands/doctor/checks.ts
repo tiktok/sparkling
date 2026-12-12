@@ -80,17 +80,17 @@ function getJavaVersionOutput(): string | null {
 const NODE_REQUIRED = '^22 || ^24';
 
 export function checkHarmonySdk(): CheckResult {
-  const base = { name: 'HarmonyOS SDK', category: 'harmony' as const, expected: 'API 26' };
+  const base = { name: 'HarmonyOS SDK', category: 'harmony' as const, expected: 'API >= 26' };
   try {
     const sdk = process.env.DEVECO_SDK_HOME;
     if (!sdk) throw new Error('DEVECO_SDK_HOME is unset');
     const metadata = JSON.parse(fs.readFileSync(path.join(sdk, 'default', 'sdk-pkg.json'), 'utf8'));
     const version = String(metadata.data.apiVersion);
-    if (version !== '26') throw new Error('Found API ' + version);
+    if (!Number.isInteger(Number(version)) || Number(version) < 26) throw new Error('Found API ' + version);
     return { ...base, status: 'pass', version };
   } catch (error) {
     return { ...base, status: 'fail', message: (error as Error).message,
-      fixHint: 'Install DevEco Studio with SDK 26.0.0 and set DEVECO_SDK_HOME to its sdk directory.' };
+      fixHint: 'Install DevEco Studio with SDK API 26 or later and set DEVECO_SDK_HOME to its sdk directory.' };
   }
 }
 

@@ -35,12 +35,19 @@ sparkling run:android
 # Build and run on iOS simulator
 sparkling run:ios
 
-# HarmonyOS API 22+ (configure device signing in DevEco Studio first)
+# Optional HarmonyOS host: device API 22+, build SDK API 26+
+# Configure signing in DevEco Studio before deploying to a device.
 sparkling doctor --platform harmony
 sparkling run:harmony --device <hdc-target>
 ```
 
 Run `sparkling --help` to see all available commands and options.
+
+HarmonyOS projects must be created with the scaffolder's `--platforms` option.
+The default `sparkling doctor` and `--platform all` skip HarmonyOS when no host
+exists. With a host, SDK problems produce warnings; only `--platform harmony`
+makes a failed HarmonyOS SDK check affect the exit code. Android/iOS and
+general failures still fail the check as usual.
 
 ## Dev Server Port And Host Behavior
 

@@ -29,10 +29,6 @@
     {
       "name": "entry",
       "srcPath": "./entry"
-    },
-    {
-      "name": "sparkling",
-      "srcPath": "./sparkling"
     }
   ]
 }

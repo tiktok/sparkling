@@ -72,3 +72,10 @@ template/sparkling-app-template/harmony/entry/src/main/resources/rawfile/sparkli
 template/sparkling-app-template/harmony/**/*.p12
 template/sparkling-app-template/harmony/**/*.p7b
 template/sparkling-app-template/harmony/**/*.cer
+
+packages/sparkling-sdk/harmony/**/oh_modules/
+packages/sparkling-sdk/harmony/**/build/
+packages/sparkling-sdk/harmony/.hvigor/
+packages/sparkling-sdk/harmony/**/.cxx/
+packages/sparkling-sdk/harmony/**/BuildProfile.ets
+packages/sparkling-sdk/harmony/local.properties

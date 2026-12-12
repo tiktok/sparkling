@@ -374,4 +374,14 @@ describe('showCompletionNotes', () => {
     const noteTitle = mockedNote.mock.calls[0][1];
     expect(noteTitle).toContain('awesome-project');
   });
+
+  it('shows only selected platform commands and SDK tips', () => {
+    showCompletionNotes('harmony-app', 'pnpm', false, ['harmony']);
+    const content = mockedNote.mock.calls[0][0] as string;
+    expect(content).toContain('pnpm build:harmony');
+    expect(content).toContain('DevEco Studio');
+    expect(content).not.toContain('run:android');
+    expect(content).not.toContain('run:ios');
+    expect(content).not.toContain('Xcode');
+  });
 });

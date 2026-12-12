@@ -107,9 +107,10 @@ export async function doctor(opts: DoctorOptions): Promise<void> {
   }
 
   const harmonyResults: CheckResult[] = [];
-  if (platform === 'harmony' || opts.platform === 'all' ||
-      (opts.platform === undefined && existsSync('harmony/entry/src/main/module.json5'))) {
+  if (platform === 'harmony' ||
+      (platform === 'all' && existsSync('harmony/entry/src/main/module.json5'))) {
     const sdk = checkHarmonySdk();
+    if (platform !== 'harmony' && sdk.status === 'fail') sdk.status = 'warn';
     harmonyResults.push(sdk);
     console.log('');
     console.log(ui.info('HarmonyOS:'));

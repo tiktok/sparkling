@@ -37,18 +37,22 @@ describe('HarmonyOS platform', () => {
     expect(fs.readFileSync(path.join(raw, 'static/icon.png'), 'utf8')).toBe('image');
   });
 
-  it('requires API 26 in the selected DevEco SDK', () => {
+  it('requires SDK API 26 or later and rejects malformed metadata', () => {
     process.env.DEVECO_SDK_HOME = project;
     fs.mkdirSync(path.join(project, 'default'));
     const metadata = path.join(project, 'default/sdk-pkg.json');
     expect(checkHarmonySdk().status).toBe('fail');
-    fs.writeFileSync(metadata, JSON.stringify({ data: { apiVersion: '22' } }));
-    expect(checkHarmonySdk().status).toBe('fail');
-    fs.writeFileSync(metadata, JSON.stringify({ data: { apiVersion: '26' } }));
-    expect(checkHarmonySdk().status).toBe('pass');
+    for (const version of ['22', '25', '', 'unknown', '26.5', undefined]) {
+      fs.writeFileSync(metadata, JSON.stringify({ data: { apiVersion: version } }));
+      expect(checkHarmonySdk().status).toBe('fail');
+    }
+    for (const version of ['26', 26, '27', 30]) {
+      fs.writeFileSync(metadata, JSON.stringify({ data: { apiVersion: version } }));
+      expect(checkHarmonySdk().status).toBe('pass');
+    }
   });
 
-  it('only requires the Harmony SDK by default in a project with a Harmony host', async () => {
+  it('only fails for the Harmony SDK when HarmonyOS is explicitly requested', async () => {
     const cwd = process.cwd();
     const exitCode = process.exitCode;
     try {
@@ -65,11 +69,14 @@ describe('HarmonyOS platform', () => {
         return process.exitCode;
       }
       expect(await exitFor()).toBe(0);
-      expect(await exitFor('all')).toBe(1);
+      expect(await exitFor('all')).toBe(0);
       expect(await exitFor('harmony')).toBe(1);
       fs.mkdirSync('harmony/entry/src/main', { recursive: true });
       fs.writeFileSync('harmony/entry/src/main/module.json5', '{}');
-      expect(await exitFor()).toBe(1);
+      expect(await exitFor()).toBe(0);
+      expect(await exitFor('all')).toBe(0);
+      expect(await exitFor('harmony')).toBe(1);
+      expect(console.log).toHaveBeenCalledWith(expect.stringContaining('DEVECO_SDK_HOME is unset'));
       expect(await exitFor('android')).toBe(0);
       expect(await exitFor('ios')).toBe(0);
       process.env.DEVECO_SDK_HOME = project;
@@ -77,6 +84,8 @@ describe('HarmonyOS platform', () => {
       fs.writeFileSync('default/sdk-pkg.json', JSON.stringify({ data: { apiVersion: '26' } }));
       expect(await exitFor()).toBe(0);
       expect(await exitFor('all')).toBe(0);
+      jest.spyOn(checks, 'checkNodeVersion').mockReturnValue({ category: 'general', name: 'Node.js', status: 'fail' });
+      expect(await exitFor('all')).toBe(1);
     } finally {
       process.chdir(cwd);
       process.exitCode = exitCode;

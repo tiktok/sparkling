@@ -37,4 +37,12 @@ Then run `pod install`.
 
 ### HarmonyOS
 
-The [HarmonyOS host and runtime module](../../template/sparkling-app-template/harmony) ship with the app template. The `entry` module depends on the local HAR module `@sparkling/runtime`. Its `UIAbility` initializes Lynx before rendering `SparklingPage`. See the [template build instructions](../../template/sparkling-app-template/README.md#harmonyos).
+HarmonyOS is optional when creating an app: pass `--platforms android,ios,harmony`.
+The template's `entry` module depends on a published version of the OHPM HAR
+package `@sparkling/runtime`; the reusable runtime source is maintained under
+[`harmony/`](./harmony). Upgrading that dependency delivers runtime fixes to
+existing apps. `UIAbility` initializes Lynx before rendering `SparklingPage`.
+
+The minimum device API is **22**; building requires SDK API **26 or later**.
+See the [template build instructions](../../template/sparkling-app-template/README.md#harmonyos)
+and the [runtime build, test and publishing guide](./harmony/README.md).

@@ -6,6 +6,7 @@ import * as p from '@clack/prompts';
 import { ui } from '../ui';
 import { createSpinner } from '../utils/spinner';
 import { isVerboseEnabled, verboseLog } from '../utils/verbose';
+import { DEFAULT_PLATFORMS, type Platform } from './platforms';
 
 const parsePackageManagerFromUserAgent = (userAgent: string | undefined): string | undefined => {
   if (!userAgent) return undefined;
@@ -112,7 +113,7 @@ export function detectPackageManager(): string {
   }
 }
 
-export function showCompletionNotes(targetDir: string, packageManager?: string, didInstall = false, hasHarmony = false): void {
+export function showCompletionNotes(targetDir: string, packageManager?: string, didInstall = false, platforms: readonly Platform[] = DEFAULT_PLATFORMS): void {
   const formatScriptCommand = (script: string) => {
     const pm = packageManager ?? 'npm';
     return pm === 'npm' ? `${pm} run ${script}` : `${pm} ${script}`;
@@ -126,13 +127,14 @@ export function showCompletionNotes(targetDir: string, packageManager?: string, 
     nextSteps.push(`Install dependencies: ${formatScriptCommand('install')}`);
   }
 
-  nextSteps.push(formatScriptCommand('run:ios'));
-  nextSteps.push(formatScriptCommand('run:android'));
-  if (hasHarmony) nextSteps.push(formatScriptCommand('build:harmony'));
+  if (platforms.includes('ios')) nextSteps.push(formatScriptCommand('run:ios'));
+  if (platforms.includes('android')) nextSteps.push(formatScriptCommand('run:android'));
+  if (platforms.includes('harmony')) nextSteps.push(formatScriptCommand('build:harmony'));
 
   const tips = [
-    'iOS: ensure Xcode Command Line Tools are installed.',
-    'Android: ensure ANDROID_HOME and SDK platforms are set.',
+    ...(platforms.includes('ios') ? ['iOS: ensure Xcode Command Line Tools are installed.'] : []),
+    ...(platforms.includes('android') ? ['Android: ensure ANDROID_HOME and SDK platforms are set.'] : []),
+    ...(platforms.includes('harmony') ? ['HarmonyOS: install DevEco Studio with SDK API 26 or later and set DEVECO_SDK_HOME.'] : []),
   ];
 
   p.note(
