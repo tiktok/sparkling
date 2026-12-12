@@ -4,7 +4,7 @@
 
 #import "SPKMethodStatus.h"
 
-// Factory helpers that build method status results.
+// Factory helpers that build method status results for bridge responses.
 @implementation SPKMethodStatus
 
 + (instancetype)statusWithStatusCode:(SPKMethodStatusCode)statusCode
