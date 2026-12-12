@@ -2,7 +2,7 @@
 
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 
-Native Android and iOS SDK for the Sparkling Framework, providing the core runtime for Lynx-based hybrid applications.
+Sparkling provides native hosts for Lynx-based applications on Android, iOS and HarmonyOS.
 
 ## Platform Support
 
@@ -10,6 +10,7 @@ Native Android and iOS SDK for the Sparkling Framework, providing the core runti
 |----------|----------------|
 | Android  | API 21+ |
 | iOS      | iOS 12+ |
+| HarmonyOS | 6.0.2 (API 22) |
 
 ## Installation
 
@@ -33,3 +34,15 @@ pod 'SparklingMacro'  # Required for SPKExecuteAllPrepareBootTask and macro regi
 ```
 
 Then run `pod install`.
+
+### HarmonyOS
+
+HarmonyOS is optional when creating an app: pass `--platforms android,ios,harmony`.
+The template's `entry` module depends on a published version of the OHPM HAR
+package `@sparkling/runtime`; the reusable runtime source is maintained under
+[`harmony/`](./harmony). Upgrading that dependency delivers runtime fixes to
+existing apps. `UIAbility` initializes Lynx before rendering `SparklingPage`.
+
+The minimum device API is **22**; building requires SDK API **26 or later**.
+See the [template build instructions](../../template/sparkling-app-template/README.md#harmonyos)
+and the [runtime build, test and publishing guide](./harmony/README.md).

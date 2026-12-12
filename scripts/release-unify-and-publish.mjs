@@ -344,6 +344,10 @@ async function setAllVersions(repoRoot, pkgs, targetVersion) {
     rootJson.version = targetVersion;
     await writeJson(rootPackageJsonPath, rootJson);
   }
+  const harmonyManifest = path.join(repoRoot, 'packages/sparkling-sdk/harmony/runtime/oh-package.json5');
+  if (await pathExists(harmonyManifest)) {
+    run(process.execPath, [path.join(repoRoot, 'scripts/sync-harmony-version.mjs'), '--version', targetVersion], { cwd: repoRoot });
+  }
 }
 
 function internalDeps(pkgJson, internalNames) {
@@ -492,6 +496,9 @@ async function main() {
   if (args.command === "check") {
     const onlyVersion = versionCheck.ok ? [...versionCheck.versions.keys()][0] : null;
     if (versionCheck.ok && onlyVersion === requestedVersion) {
+      if (await pathExists(path.join(repoRoot, 'packages/sparkling-sdk/harmony/runtime/oh-package.json5'))) {
+        run(process.execPath, [path.join(repoRoot, 'scripts/sync-harmony-version.mjs'), '--version', requestedVersion, '--check'], { cwd: repoRoot });
+      }
       process.stdout.write(`OK: all workspace packages are version ${requestedVersion}\n`);
       return;
     }

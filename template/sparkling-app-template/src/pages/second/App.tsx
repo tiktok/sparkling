@@ -15,7 +15,7 @@ export function App(props: { onMounted?: () => void }) {
   }, [props])
 
   const onClose = useCallback(() => {
-    close()
+    close(lynx.__globalProps.os === 'harmony' ? { animated: true } : undefined)
   }, [])
 
   

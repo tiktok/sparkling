@@ -136,7 +136,19 @@ function applyIosBundleIdentifiers(projectDir: string, namespace: string): void 
   replaceInTree(pbxproj, replacements);
 }
 
-export function applyPackageNamespace(projectDir: string, namespace: string): void {
+export function applyPackageNamespace(projectDir: string, namespace: string, appName?: string): void {
   applyAndroidNamespace(projectDir, namespace);
   applyIosBundleIdentifiers(projectDir, namespace);
+  replaceInTree(path.join(projectDir, 'harmony', 'AppScope', 'app.json5'), {
+    [DEFAULT_ANDROID_NAMESPACE]: namespace,
+  });
+  const labels = path.join(projectDir, 'harmony/AppScope/resources/base/element/string.json');
+  if (appName && fs.existsSync(labels)) {
+    const resources = JSON.parse(fs.readFileSync(labels, 'utf8'));
+    const label = resources.string?.find((entry: { name: string }) => entry.name === 'app_name');
+    if (label?.value === 'Sparkling') {
+      label.value = appName;
+      fs.writeFileSync(labels, JSON.stringify(resources, null, 2) + '\n');
+    }
+  }
 }
