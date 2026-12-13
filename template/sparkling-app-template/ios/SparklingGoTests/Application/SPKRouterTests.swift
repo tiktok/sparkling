@@ -8,6 +8,22 @@ import UIKit
 
 @testable import Sparkling
 
+@MainActor
+private final class MockPipeContainer: UIView, PipeContainer {
+    // swift-format-ignore: AlwaysUseLowerCamelCase
+    var spk_containerID: String?
+}
+
+@MainActor
+private final class RecordingNavigationController: UINavigationController {
+    private(set) var lastPopWasAnimated: Bool?
+
+    override func popViewController(animated: Bool) -> UIViewController? {
+        lastPopWasAnimated = animated
+        return super.popViewController(animated: animated)
+    }
+}
+
 //TODO: DIContainer injection problem
 @MainActor
 struct SPKRouterTests {
@@ -118,6 +134,75 @@ struct SPKRouterTests {
         SPKRouter.openInSystemBrowser(withURL: invalidURL)
 
         #expect(true)  // Test passes if no crash occurs
+    }
+
+    private func makeWindow(with navigationController: UINavigationController) -> UIWindow {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        let host = UIViewController()
+        window.rootViewController = host
+        host.addChild(navigationController)
+        navigationController.view.frame = host.view.bounds
+        host.view.addSubview(navigationController.view)
+        navigationController.didMove(toParent: host)
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        return window
+    }
+
+    @Test func closeTopContainerInChildNavigationPopsWithAnimation() {
+        let root = UIViewController()
+        let top = UIViewController()
+        let container = MockPipeContainer()
+        top.view.addSubview(container)
+
+        let navigationController = RecordingNavigationController(rootViewController: root)
+        navigationController.pushViewController(top, animated: false)
+        let window = makeWindow(with: navigationController)
+        defer { window.isHidden = true }
+
+        #expect(SPKRouter.close(container: container))
+        #expect(navigationController.lastPopWasAnimated == true)
+        #expect(navigationController.topViewController === root)
+    }
+
+    @Test func closeOnlyContainerInChildNavigationKeepsRoot() {
+        let root = UIViewController()
+        let container = MockPipeContainer()
+        root.view.addSubview(container)
+
+        let navigationController = UINavigationController(rootViewController: root)
+        let window = makeWindow(with: navigationController)
+        defer { window.isHidden = true }
+
+        #expect(SPKRouter.close(container: container))
+        #expect(navigationController.viewControllers.count == 1)
+        #expect(navigationController.topViewController === root)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func closeOpenerDuringAnimatedPushKeepsOpenedController() async throws {
+        let opener = UIViewController()
+        let opened = UIViewController()
+        let container = MockPipeContainer()
+        opener.view.addSubview(container)
+
+        let navigationController = UINavigationController(rootViewController: opener)
+        let window = makeWindow(with: navigationController)
+        defer { window.isHidden = true }
+
+        navigationController.pushViewController(opened, animated: true)
+        let transition = try #require(navigationController.transitionCoordinator)
+        #expect(SPKRouter.close(container: container))
+        #expect(navigationController.viewControllers.first === opener)
+        #expect(navigationController.topViewController === opened)
+
+        let completed: Bool = await withCheckedContinuation { continuation in
+            _ = transition.animate(alongsideTransition: nil) { context in
+                continuation.resume(returning: !context.isCancelled)
+            }
+        }
+        #expect(completed)
+        #expect(navigationController.viewControllers.count == 1)
+        #expect(navigationController.topViewController === opened)
     }
 
     @Test func closeTopViewController() {

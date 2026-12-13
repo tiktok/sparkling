@@ -16,18 +16,28 @@ extension SPKRouter {
         }
 
         if let naviVC = targetVC.navigationController {
-            if SPKResponder.isTopViewController(viewController: targetVC) {
+            if naviVC.topViewController === targetVC {
                 if naviVC.viewControllers.count == 1 && naviVC.presentingViewController != nil {
                     naviVC.dismiss(animated: true)
                 } else {
                     naviVC.popViewController(animated: true)
                 }
             } else {
-                var stack = naviVC.viewControllers ?? []
-                if let index = stack.firstIndex(of: targetVC) {
-                    stack.remove(at: index)
-                    targetVC.removeFromParent()
-                    targetVC.navigationController?.setViewControllers(stack, animated: true)
+                let removeTargetFromStack = {
+                    let currentStack = naviVC.viewControllers
+                    let stack = currentStack.filter { $0 !== targetVC }
+                    guard !stack.isEmpty, stack.count != currentStack.count else { return }
+                    naviVC.setViewControllers(stack, animated: false)
+                }
+
+                if let transitionCoordinator = naviVC.transitionCoordinator {
+                    // Route replacement can close the source while the push is animating.
+                    _ = transitionCoordinator.animate(alongsideTransition: nil) { context in
+                        guard !context.isCancelled else { return }
+                        removeTargetFromStack()
+                    }
+                } else {
+                    removeTargetFromStack()
                 }
             }
         } else {
