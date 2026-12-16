@@ -22,3 +22,4 @@ tags:
     direction: DOWN
     timeout: 15000
 - assertVisible: "Lynx SDK Version"
+- takeScreenshot: 05-settings-theme

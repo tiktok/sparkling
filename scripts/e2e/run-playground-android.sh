@@ -37,6 +37,31 @@ export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 
 mkdir -p "$ARTIFACTS_DIR"
 
+CLEANUP_FIXTURE_PID=""
+CLEANUP_REC_STOP_FLAG=""
+CLEANUP_REC_PID=""
+CLEANUP_DEVICE_SERIAL=""
+
+cleanup_android_test() {
+  if [[ -n "${CLEANUP_FIXTURE_PID:-}" ]]; then
+    kill "$CLEANUP_FIXTURE_PID" 2>/dev/null || true
+    CLEANUP_FIXTURE_PID=""
+  fi
+  if [[ -n "${CLEANUP_REC_STOP_FLAG:-}" ]]; then
+    rm -f "$CLEANUP_REC_STOP_FLAG" 2>/dev/null || true
+    CLEANUP_REC_STOP_FLAG=""
+  fi
+  if [[ -n "${CLEANUP_REC_PID:-}" ]]; then
+    if [[ -n "${CLEANUP_DEVICE_SERIAL:-}" ]]; then
+      adb -s "$CLEANUP_DEVICE_SERIAL" shell 'pkill -2 screenrecord' >/dev/null 2>&1 || true
+    fi
+    kill "$CLEANUP_REC_PID" 2>/dev/null || true
+    CLEANUP_REC_PID=""
+  fi
+}
+
+trap cleanup_android_test EXIT
+
 run_step() {
   local label="$1"
   shift
@@ -136,11 +161,11 @@ test_android() {
   local fixture_port="${E2E_FIXTURE_PORT:-18923}"
   python3 -u "$ROOT_DIR/scripts/e2e/fixture-server.py" 0.0.0.0 "$fixture_port" \
     > "$ARTIFACTS_DIR/fixture-server.log" 2>&1 &
-  local fixture_pid=$!
-  trap 'kill "$fixture_pid" 2>/dev/null || true' RETURN
+  CLEANUP_FIXTURE_PID=$!
+  CLEANUP_DEVICE_SERIAL="$device_serial"
   sleep 1
   local download_test_url="${DOWNLOAD_TEST_URL:-http://10.0.2.2:${fixture_port}/sample.png}"
-  echo "==> [e2e:android] Local fixture server running (PID=$fixture_pid, url=$download_test_url)"
+  echo "==> [e2e:android] Local fixture server running (PID=$CLEANUP_FIXTURE_PID, url=$download_test_url)"
 
   echo "==> [e2e:android] Smoke-launching $APP_ID/$LAUNCH_ACTIVITY"
   adb -s "$device_serial" shell am start -W -n "$APP_ID/$LAUNCH_ACTIVITY"
@@ -162,6 +187,25 @@ test_android() {
   "$maestro_cmd" --no-ansi --platform android --device "$device_serial" hierarchy \
     > "$ARTIFACTS_DIR/initial-maestro-hierarchy.json" 2>&1 || true
 
+  if [[ "${E2E_RECORD_VIDEO:-1}" == "1" ]]; then
+    adb -s "$device_serial" shell 'rm -f /sdcard/e2e-recording-*.mp4' >/dev/null 2>&1 || true
+    CLEANUP_REC_STOP_FLAG="$(mktemp)"
+    (
+      seg=1
+      while [[ -f "$CLEANUP_REC_STOP_FLAG" && "$seg" -le 10 ]]; do
+        adb -s "$device_serial" shell screenrecord \
+          --size 720x1600 \
+          --bit-rate 1500000 \
+          --time-limit 180 \
+          "/sdcard/e2e-recording-$(printf '%02d' "$seg").mp4" \
+          >"$ARTIFACTS_DIR/screenrecord-seg${seg}.log" 2>&1 || break
+        seg=$((seg + 1))
+      done
+    ) &
+    CLEANUP_REC_PID=$!
+    echo "==> [e2e:android] Started emulator screen recording (PID=$CLEANUP_REC_PID)"
+  fi
+
   echo "==> [e2e:android] Running Maestro flows from $FLOW_DIR"
   local test_status=0
   "$maestro_cmd" --no-ansi --platform android --device "$device_serial" test \
@@ -173,11 +217,56 @@ test_android() {
     --debug-output "$ARTIFACTS_DIR/maestro-debug" \
     "$FLOW_DIR" 2>&1 | tee "$ARTIFACTS_DIR/maestro-stdout.txt" || test_status=${PIPESTATUS[0]}
 
+  if [[ -n "$CLEANUP_REC_PID" ]]; then
+    rm -f "$CLEANUP_REC_STOP_FLAG" 2>/dev/null || true
+    CLEANUP_REC_STOP_FLAG=""
+    adb -s "$device_serial" shell 'pkill -2 screenrecord' >/dev/null 2>&1 || true
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      kill -0 "$CLEANUP_REC_PID" 2>/dev/null || break
+      sleep 0.5
+    done
+    kill "$CLEANUP_REC_PID" 2>/dev/null || true
+    wait "$CLEANUP_REC_PID" 2>/dev/null || true
+    CLEANUP_REC_PID=""
+    sleep 1
+    mkdir -p "$ARTIFACTS_DIR/recordings"
+    while IFS= read -r remote_mp4; do
+      [[ -n "$remote_mp4" ]] || continue
+      adb -s "$device_serial" pull "$remote_mp4" "$ARTIFACTS_DIR/recordings/" >/dev/null 2>&1 || true
+    done < <(adb -s "$device_serial" shell 'ls /sdcard/e2e-recording-*.mp4 2>/dev/null' | tr -d '\r' || true)
+    adb -s "$device_serial" shell 'rm -f /sdcard/e2e-recording-*.mp4' >/dev/null 2>&1 || true
+    find "$ARTIFACTS_DIR/recordings" -type f -name '*.mp4' -empty -delete 2>/dev/null || true
+    echo "==> [e2e:android] Recordings captured: $(ls -lh "$ARTIFACTS_DIR/recordings" 2>/dev/null | tr '\n' '; ' || true)"
+  fi
+
   echo "==> [e2e:android] Collecting post-test artifacts into $ARTIFACTS_DIR"
   adb -s "$device_serial" exec-out screencap -p > "$ARTIFACTS_DIR/final-screen.png" || true
   adb -s "$device_serial" shell uiautomator dump /sdcard/window-final.xml >/dev/null 2>&1 || true
   adb -s "$device_serial" pull /sdcard/window-final.xml "$ARTIFACTS_DIR/final-window.xml" >/dev/null 2>&1 || true
   adb -s "$device_serial" logcat -d > "$ARTIFACTS_DIR/logcat.txt" || true
+
+  python3 - "$ARTIFACTS_DIR" <<'PY' || true
+import os, shutil, sys
+artifacts_dir = sys.argv[1]
+maestro_out = os.path.join(artifacts_dir, "maestro-output")
+shots_dir = os.path.join(artifacts_dir, "screenshots")
+os.makedirs(shots_dir, exist_ok=True)
+collected = []
+if os.path.isdir(maestro_out):
+    for root, _, files in os.walk(maestro_out):
+        for fname in sorted(files):
+            if not fname.endswith(".png"):
+                continue
+            src = os.path.join(root, fname)
+            if os.path.basename(root) == "takeScreenshot" or os.path.abspath(root) == os.path.abspath(maestro_out):
+                dst_name = fname
+            else:
+                flow = os.path.basename(os.path.dirname(root))
+                dst_name = f"{flow}-{fname}" if flow else fname
+            shutil.copy2(src, os.path.join(shots_dir, dst_name))
+            collected.append(dst_name)
+print(f"==> [e2e:android] Collected {len(collected)} Maestro screenshot(s) into {shots_dir}: {', '.join(sorted(collected))}")
+PY
 
   if python3 - "$ARTIFACTS_DIR/logcat.txt" "$APP_ID" <<'PY'
 import re
@@ -366,12 +455,24 @@ PY
   fi
 
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" && -f "$ARTIFACTS_DIR/report.xml" ]]; then
-    python3 - "$ARTIFACTS_DIR/report.xml" "$GITHUB_STEP_SUMMARY" <<'PY' || true
-import sys, xml.etree.ElementTree as ET
-with open(sys.argv[2], "a", encoding="utf-8") as sf:
+    python3 - "$ARTIFACTS_DIR/report.xml" "$ARTIFACTS_DIR" "$GITHUB_STEP_SUMMARY" <<'PY' || true
+import glob, os, sys, xml.etree.ElementTree as ET
+report_path, artifacts_dir, summary_path = sys.argv[1], sys.argv[2], sys.argv[3]
+shots = sorted(glob.glob(os.path.join(artifacts_dir, "screenshots", "*.png")))
+recs = sorted(glob.glob(os.path.join(artifacts_dir, "recordings", "*.mp4")))
+shot_desc = ", ".join(f"{os.path.basename(p)} ({os.path.getsize(p)//1024}KB)" for p in shots) or "none"
+rec_desc = ", ".join(f"{os.path.basename(p)} ({os.path.getsize(p)/(1024*1024):.1f}MB)" for p in recs) or "none"
+print(f"::notice::[e2e:android] Visual artifacts — screenshots({len(shots)}): {shot_desc} | recordings({len(recs)}): {rec_desc}")
+with open(summary_path, "a", encoding="utf-8") as sf:
     sf.write("\n### Android E2E Results (Passed)\n")
-    for tc in ET.parse(sys.argv[1]).iter("testcase"):
+    for tc in ET.parse(report_path).iter("testcase"):
         sf.write(f"- [PASS] `{tc.attrib.get('name')}` ({tc.attrib.get('time', '?')}s)\n")
+    sf.write("\n#### Visual Artifacts (`e2e-playground-android`)\n")
+    if shots:
+        sf.write(f"- Per-flow screenshots ({len(shots)}): " + ", ".join(f"`screenshots/{os.path.basename(p)}` ({os.path.getsize(p)//1024} KB)" for p in shots) + "\n")
+    if recs:
+        sf.write(f"- Screen recordings ({len(recs)}): " + ", ".join(f"`recordings/{os.path.basename(p)}` ({os.path.getsize(p)/(1024*1024):.1f} MB)" for p in recs) + "\n")
+    sf.write("- Download the `e2e-playground-android` artifact at the bottom of this workflow run to inspect all screenshots, recordings, and logs.\n")
 PY
   fi
 

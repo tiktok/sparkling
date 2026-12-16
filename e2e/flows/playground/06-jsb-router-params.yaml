@@ -38,6 +38,7 @@ tags:
 - assertVisible: "42"
 - assertVisible: "action"
 - assertVisible: "view"
+- takeScreenshot: 06-jsb-router-params
 - scrollUntilVisible:
     element: "Close Page"
     direction: DOWN
