@@ -35,6 +35,8 @@ concurrency:
 env:
   NODE_VERSION: '22.23.2'
   PNPM_VERSION: '10.26.0'
+  # Pin Maestro so upstream releases cannot break E2E unexpectedly. Bump deliberately.
+  MAESTRO_VERSION: '2.14.0'
   MAESTRO_CLI_NO_ANALYTICS: '1'
   MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
 
@@ -164,7 +166,7 @@ jobs:
 
       - name: Install Maestro CLI
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           "$HOME/.maestro/bin/maestro" --version
 
@@ -256,7 +258,7 @@ jobs:
 
       - name: Install Maestro CLI
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           "$HOME/.maestro/bin/maestro" --version
 
