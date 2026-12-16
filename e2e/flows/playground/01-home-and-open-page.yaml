@@ -16,3 +16,4 @@ tags:
     timeout: 20000
 - assertVisible: "Screen Layout Diagram"
 - assertNotVisible: "Failed to load.*"
+- takeScreenshot: 01-home-and-open-page

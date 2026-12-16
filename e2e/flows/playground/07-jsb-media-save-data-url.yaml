@@ -56,3 +56,4 @@ tags:
     speed: 60
     timeout: 30000
 - assertVisible: "filePath"
+- takeScreenshot: 07-jsb-media-save-data-url

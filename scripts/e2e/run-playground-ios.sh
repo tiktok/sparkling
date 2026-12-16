@@ -10,6 +10,7 @@ LAST_ERR_LINE="0"
 ERROR_EMITTED="0"
 CLEANUP_MARKER_FILE=""
 CLEANUP_FIXTURE_PID=""
+CLEANUP_RECORDER_PID=""
 CLEANUP_PBX_BACKUP=""
 CLEANUP_PBX_ORIG=""
 
@@ -20,6 +21,11 @@ on_err() {
 on_exit() {
   local rc=$?
   set +e
+  if [[ -n "$CLEANUP_RECORDER_PID" ]]; then
+    kill -INT "$CLEANUP_RECORDER_PID" 2>/dev/null || true
+    sleep 1
+    kill -TERM "$CLEANUP_RECORDER_PID" 2>/dev/null || true
+  fi
   if [[ -n "$CLEANUP_PBX_BACKUP" && -f "$CLEANUP_PBX_BACKUP" && -n "$CLEANUP_PBX_ORIG" ]]; then
     cp "$CLEANUP_PBX_BACKUP" "$CLEANUP_PBX_ORIG" 2>/dev/null || true
     rm -f "$CLEANUP_PBX_BACKUP" 2>/dev/null || true
@@ -521,6 +527,17 @@ test_ios() {
 
   xcrun simctl io "$sim_udid" screenshot "$ARTIFACTS_DIR/initial-launch.png" || true
 
+  local rec_pid=""
+  local rec_path="$ARTIFACTS_DIR/recordings/e2e-recording.mp4"
+  if [[ "${E2E_RECORD_VIDEO:-1}" == "1" ]]; then
+    mkdir -p "$ARTIFACTS_DIR/recordings"
+    xcrun simctl io "$sim_udid" recordVideo --codec=h264 --force "$rec_path" \
+      > "$ARTIFACTS_DIR/simctl-record.log" 2>&1 &
+    rec_pid=$!
+    CLEANUP_RECORDER_PID="$rec_pid"
+    echo "==> [e2e:ios] Started simulator screen recording (PID=$rec_pid -> $rec_path)"
+  fi
+
   CURRENT_STAGE="maestro-test"
   echo "==> [e2e:ios] Running Maestro flows from $FLOW_DIR"
   local test_status=0
@@ -587,11 +604,49 @@ with open(log_path, "wb") as lf:
         sys.exit(124)
 PY
 
+  if [[ -n "$rec_pid" ]]; then
+    kill -INT "$rec_pid" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      kill -0 "$rec_pid" 2>/dev/null || break
+      sleep 0.5
+    done
+    kill -TERM "$rec_pid" 2>/dev/null || true
+    wait "$rec_pid" 2>/dev/null || true
+    CLEANUP_RECORDER_PID=""
+    if [[ -f "$rec_path" && ! -s "$rec_path" ]]; then
+      rm -f "$rec_path" 2>/dev/null || true
+    fi
+    echo "==> [e2e:ios] Recordings captured: $(ls -lh "$ARTIFACTS_DIR/recordings" 2>/dev/null | tr '\n' '; ' || true)"
+  fi
+
   echo "==> [e2e:ios] Collecting post-test artifacts into $ARTIFACTS_DIR"
   xcrun simctl io "$sim_udid" screenshot "$ARTIFACTS_DIR/final-screen.png" || true
   xcrun simctl spawn "$sim_udid" log show --last 10m --style compact \
     --predicate 'process == "SparklingGoInHouse" OR process == "SparklingGo"' \
     > "$ARTIFACTS_DIR/ios-app-log.txt" 2>&1 || true
+
+  python3 - "$ARTIFACTS_DIR" <<'PY' || true
+import os, shutil, sys
+artifacts_dir = sys.argv[1]
+maestro_out = os.path.join(artifacts_dir, "maestro-output")
+shots_dir = os.path.join(artifacts_dir, "screenshots")
+os.makedirs(shots_dir, exist_ok=True)
+collected = []
+if os.path.isdir(maestro_out):
+    for root, _, files in os.walk(maestro_out):
+        for fname in sorted(files):
+            if not fname.endswith(".png"):
+                continue
+            src = os.path.join(root, fname)
+            if os.path.basename(root) == "takeScreenshot" or os.path.abspath(root) == os.path.abspath(maestro_out):
+                dst_name = fname
+            else:
+                flow = os.path.basename(os.path.dirname(root))
+                dst_name = f"{flow}-{fname}" if flow else fname
+            shutil.copy2(src, os.path.join(shots_dir, dst_name))
+            collected.append(dst_name)
+print(f"==> [e2e:ios] Collected {len(collected)} Maestro screenshot(s) into {shots_dir}: {', '.join(sorted(collected))}")
+PY
 
   local crash_dir="$HOME/Library/Logs/DiagnosticReports"
   if [[ -d "$crash_dir" ]]; then
@@ -768,12 +823,24 @@ PY
   fi
 
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" && -f "$ARTIFACTS_DIR/report.xml" ]]; then
-    python3 - "$ARTIFACTS_DIR/report.xml" "$GITHUB_STEP_SUMMARY" <<'PY' || true
-import sys, xml.etree.ElementTree as ET
-with open(sys.argv[2], "a", encoding="utf-8") as sf:
+    python3 - "$ARTIFACTS_DIR/report.xml" "$ARTIFACTS_DIR" "$GITHUB_STEP_SUMMARY" <<'PY' || true
+import glob, os, sys, xml.etree.ElementTree as ET
+report_path, artifacts_dir, summary_path = sys.argv[1], sys.argv[2], sys.argv[3]
+shots = sorted(glob.glob(os.path.join(artifacts_dir, "screenshots", "*.png")))
+recs = sorted(glob.glob(os.path.join(artifacts_dir, "recordings", "*.mp4")))
+shot_desc = ", ".join(f"{os.path.basename(p)} ({os.path.getsize(p)//1024}KB)" for p in shots) or "none"
+rec_desc = ", ".join(f"{os.path.basename(p)} ({os.path.getsize(p)/(1024*1024):.1f}MB)" for p in recs) or "none"
+print(f"::notice::[e2e:ios] Visual artifacts — screenshots({len(shots)}): {shot_desc} | recordings({len(recs)}): {rec_desc}")
+with open(summary_path, "a", encoding="utf-8") as sf:
     sf.write("\n### iOS E2E Results (Passed)\n")
-    for tc in ET.parse(sys.argv[1]).iter("testcase"):
+    for tc in ET.parse(report_path).iter("testcase"):
         sf.write(f"- [PASS] `{tc.attrib.get('name')}` ({tc.attrib.get('time', '?')}s)\n")
+    sf.write("\n#### Visual Artifacts (`e2e-playground-ios`)\n")
+    if shots:
+        sf.write(f"- Per-flow screenshots ({len(shots)}): " + ", ".join(f"`screenshots/{os.path.basename(p)}` ({os.path.getsize(p)//1024} KB)" for p in shots) + "\n")
+    if recs:
+        sf.write(f"- Screen recordings ({len(recs)}): " + ", ".join(f"`recordings/{os.path.basename(p)}` ({os.path.getsize(p)/(1024*1024):.1f} MB)" for p in recs) + "\n")
+    sf.write("- Download the `e2e-playground-ios` artifact at the bottom of this workflow run to inspect all screenshots, recordings, and logs.\n")
 PY
   fi
 

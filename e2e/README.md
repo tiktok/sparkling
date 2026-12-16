@@ -50,7 +50,7 @@ CI runs two jobs in parallel:
 - **E2E Playground (Android)** on `ubuntu-latest`: builds the Playground Debug APK with `SPARKLING_USE_NATIVE_ASSETS=true`, boots an API 34 `x86_64` Pixel 6 emulator with KVM, runs all flows, and checks `logcat` for crashes or ANRs.
 - **E2E Playground (iOS)** on `macos-15-intel`: restores cached CocoaPods, `generated/lynx-library`, and `DerivedData` (`ios-build-v2`), rebuilds `SparklingMacro` for the host architecture when needed, builds `SparklingGoInHouse` for `iphonesimulator`, boots an iPhone simulator, runs all flows, and checks `DiagnosticReports` for crash reports.
 
-Both jobs upload `.e2e-artifacts/playground-{android,ios}/` as workflow artifacts (`e2e-playground-android` and `e2e-playground-ios`), including JUnit `report.xml`, screenshots, Maestro debug logs, and native logs.
+Both jobs upload `.e2e-artifacts/playground-{android,ios}/` as workflow artifacts (`e2e-playground-android` and `e2e-playground-ios`), including JUnit `report.xml`, per-flow assertion screenshots under `screenshots/`, full-run screen recordings under `recordings/`, Maestro debug logs, and native logs.
 
 ## Running Locally
 
@@ -109,7 +109,8 @@ maestro --platform ios test \
 | Variable | Applies To | Default | Description |
 | --- | --- | --- | --- |
 | `E2E_FLOW_DIR` | Android, iOS | `e2e/flows/playground` | Directory or single YAML file passed to `maestro test` |
-| `E2E_ARTIFACTS_DIR` | Android, iOS | `.e2e-artifacts/playground-{android,ios}` | Output directory for JUnit reports, screenshots, and logs |
+| `E2E_ARTIFACTS_DIR` | Android, iOS | `.e2e-artifacts/playground-{android,ios}` | Output directory for JUnit reports, screenshots, recordings, and logs |
+| `E2E_RECORD_VIDEO` | Android, iOS | `1` | Record the full Maestro run into `recordings/*.mp4` (`0` to disable) |
 | `E2E_FIXTURE_PORT` | Android, iOS | `18923` | Port for the local HTTP fixture server |
 | `DOWNLOAD_TEST_URL` | Android, iOS | `http://10.0.2.2:18923/sample.png` (Android) / `http://127.0.0.1:18923/sample.png` (iOS) | Override target URL for `08-jsb-media-download-file.yaml` |
 | `MAESTRO_BIN` | Android, iOS | `~/.maestro/bin/maestro` | Path to Maestro executable (falls back to `PATH`) |
@@ -137,7 +138,9 @@ When a run fails, both runner scripts re-run the first failed flow once to captu
 
 - `report.xml`: JUnit test report with per-flow pass/fail status and duration.
 - `maestro-stdout.txt` and `maestro-debug/`: Maestro step output and debug traces.
-- `initial-launch.png`, `failed-flow-screen.png`, `final-screen.png`: Screen captures.
+- `screenshots/`: Per-flow key-state PNGs captured by Maestro `takeScreenshot` (`01-home-and-open-page.png` through `08-jsb-media-download-file.png`).
+- `recordings/`: Full-run simulator/emulator screen recording MP4(s) captured during `maestro test`.
+- `initial-launch.png`, `failed-flow-screen.png`, `final-screen.png`: Runner-level screen captures.
 - `failed-flow-window.xml` / `failed-flow-maestro-hierarchy.json` / `final-maestro-hierarchy.json`: Accessibility tree dumps for diagnosing selector mismatches.
 - `logcat.txt` (Android) / `ios-app-log.txt` and `crash-reports/` (iOS): Native logs and crash reports.
 - `fixture-server.log`: HTTP requests received by the local fixture server.

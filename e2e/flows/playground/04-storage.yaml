@@ -46,3 +46,4 @@ tags:
     direction: DOWN
     speed: 60
     timeout: 30000
+- takeScreenshot: 04-storage

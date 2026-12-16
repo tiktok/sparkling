@@ -21,3 +21,4 @@ tags:
     direction: DOWN
     timeout: 15000
 - assertVisible: "osVersion"
+- takeScreenshot: 03-global-props

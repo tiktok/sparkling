@@ -63,3 +63,4 @@ tags:
     direction: DOWN
     speed: 60
     timeout: 30000
+- takeScreenshot: 08-jsb-media-download-file

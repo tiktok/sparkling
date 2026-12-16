@@ -28,6 +28,7 @@ tags:
 - extendedWaitUntil:
     visible: "You are 2 levels deep.*"
     timeout: 20000
+- takeScreenshot: 02-navigation-stack-level2
 - scrollUntilVisible:
     element: "Pop \\(Close\\)"
     direction: DOWN
@@ -48,3 +49,4 @@ tags:
 - extendedWaitUntil:
     visible: "Navigation Stack"
     timeout: 20000
+- takeScreenshot: 02-navigation-stack-popped
