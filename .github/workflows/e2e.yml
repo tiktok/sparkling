@@ -181,7 +181,7 @@ jobs:
 
   e2e-playground-ios:
     name: E2E Playground (iOS)
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     timeout-minutes: 90
     needs: changes
     if: needs.changes.outputs.run_e2e == 'true' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ios')

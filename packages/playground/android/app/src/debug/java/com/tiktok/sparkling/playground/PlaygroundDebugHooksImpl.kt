@@ -85,14 +85,11 @@ class PlaygroundDebugHooksImpl : PlaygroundDebugHooks {
             object : ILynxTrailService {
                 override fun getServiceClass(): Class<out IServiceProvider> = ILynxTrailService::class.java
 
-                override fun stringValueForTrailKey(key: String): String? =
-                    if (key == lazyA11yKey) "false" else null
+                override fun stringValueForTrailKey(key: String): String? = if (key == lazyA11yKey) "false" else null
 
-                override fun objectValueForTrailKey(key: String): Any? =
-                    if (key == lazyA11yKey) "false" else null
+                override fun objectValueForTrailKey(key: String): Any? = if (key == lazyA11yKey) "false" else null
 
-                override fun getAllValues(): MutableMap<String, Any> =
-                    mutableMapOf(lazyA11yKey to "false")
+                override fun getAllValues(): MutableMap<String, Any> = mutableMapOf(lazyA11yKey to "false")
             },
         )
     }

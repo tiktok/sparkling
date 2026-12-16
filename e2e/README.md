@@ -48,7 +48,7 @@ scripts/e2e/
 CI runs two jobs in parallel:
 
 - **E2E Playground (Android)** on `ubuntu-latest`: builds the Playground Debug APK with `SPARKLING_USE_NATIVE_ASSETS=true`, boots an API 34 `x86_64` Pixel 6 emulator with KVM, runs all flows, and checks `logcat` for crashes or ANRs.
-- **E2E Playground (iOS)** on `macos-15-intel`: restores cached CocoaPods, `generated/lynx-library`, and `DerivedData` (`ios-build-v2`), rebuilds `SparklingMacro` for the host architecture when needed, builds `SparklingGoInHouse` for `iphonesimulator`, boots an iPhone simulator, runs all flows, and checks `DiagnosticReports` for crash reports.
+- **E2E Playground (iOS)** on `macos-latest`: restores cached CocoaPods, `generated/lynx-library`, and `DerivedData` (`ios-build-v2`), rebuilds `SparklingMacro` for the host architecture when needed, builds `SparklingGoInHouse` for `iphonesimulator`, boots an iPhone simulator, runs all flows, and checks `DiagnosticReports` for crash reports.
 
 Both jobs upload `.e2e-artifacts/playground-{android,ios}/` as workflow artifacts (`e2e-playground-android` and `e2e-playground-ios`), including JUnit `report.xml`, per-flow assertion screenshots under `screenshots/`, full-run screen recordings under `recordings/`, Maestro debug logs, and native logs.
 
