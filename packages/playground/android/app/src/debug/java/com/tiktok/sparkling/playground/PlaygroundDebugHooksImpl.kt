@@ -22,6 +22,7 @@ import com.tiktok.sparkling.hybridkit.config.SparklingHybridConfig
 import com.tiktok.sparkling.hybridkit.config.SparklingLynxConfig
 import com.tiktok.sparkling.hybridkit.utils.HybridLogger
 import com.tiktok.sparkling.hybridkit.utils.LogLevel
+import com.tiktok.sparkling.playground.e2e.E2EProbeMethods
 
 /**
  * Debug-only host wiring. The debug tool now auto-installs the JS-console
@@ -39,6 +40,8 @@ import com.tiktok.sparkling.hybridkit.utils.LogLevel
 class PlaygroundDebugHooksImpl : PlaygroundDebugHooks {
     override fun onApplicationCreate(application: Application) {
         registerDebugAccessibilityTrailService()
+        // Debug-only JSB methods exercised by the E2E JSB suite (jsb-suite page).
+        E2EProbeMethods.register()
         SparklingDebugTool.init(
             application,
             SparklingDebugTool.Config(
