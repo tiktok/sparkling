@@ -51,7 +51,8 @@ function JsbSuiteContent() {
     <DemoPage title="JSB Suite">
       <view className="jsb-suite">
         <text className="jsb-suite__summary">{summaryLine(results, total, done)}</text>
-        {results.map((r) => (
+        {/* FAIL lines first so they stay visible in a truncated view hierarchy. */}
+        {[...results.filter((r) => r.status === 'FAIL'), ...results.filter((r) => r.status !== 'FAIL')].map((r) => (
           <text key={r.id} className={`jsb-suite__line jsb-suite__line--${r.status.toLowerCase()}`}>
             {resultLine(r)}
           </text>

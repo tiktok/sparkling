@@ -41,7 +41,9 @@ extension SPKUploadImageMethod {
             return
         }
 
-        let fileURL = URL(fileURLWithPath: filePath)
+        // Paths returned by other media methods (saveDataURL, downloadFile, chooseMedia)
+        // have the sandbox home prefix stripped; resolve them back before use.
+        let fileURL = URL(fileURLWithPath: filePath.spk_stringFromProcessFile())
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             completionHandler.handleCompletion(status: .invalidParameter(message: "The file does not exist at the specified path."), result: nil)
             return
