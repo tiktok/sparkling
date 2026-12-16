@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+tags:
+  - jsb
+  - playground
+---
+# Runs the JSB suite page (packages/playground/src/pages/jsb-suite), which calls
+# every covered JSB method through the real pipe with success and error cases
+# (unregistered method, missing / wrong-typed params), checks the response
+# codes, the e2e.echo param round trip and a native -> JS event via pipe.on.
+# Uploads/downloads go to scripts/e2e/fixture-server.py on the host.
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- tapOn: "gp-screen.lynx.bundle"
+- inputText: "jsb-suite.lynx.bundle"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+- tapOn:
+    text: "Go"
+    below: "Open Page"
+- extendedWaitUntil:
+    visible: "JSB_SUITE_RESULT: (PASS|FAIL).*"
+    timeout: 180000
+- takeScreenshot: 09-jsb-suite
+- assertVisible: "JSB_SUITE_RESULT: PASS.*"

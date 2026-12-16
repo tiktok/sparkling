@@ -27,6 +27,8 @@ export default defineConfig({
       'media-choose': './src/pages/media-choose/index.tsx',
       'media-upload': './src/pages/media-upload/index.tsx',
       'media-download': './src/pages/media-download/index.tsx',
+      // E2E-only: runs the JSB suite (not listed on the home page).
+      'jsb-suite': './src/pages/jsb-suite/index.tsx',
     },
   },
   output: {

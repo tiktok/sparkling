@@ -16,12 +16,20 @@ All flows live under `e2e/flows/playground/` and run against both the Android De
 | `06-jsb-router-params.yaml` | `jsb`, `router`, `playground` | `router.open` (`queryItems`), `router.close` | Navigates with custom params (`userId=42`, `action=view`), asserts `containerID` and forwarded params, then closes |
 | `07-jsb-media-save-data-url.yaml` | `jsb`, `media`, `playground` | `media.saveDataURL` | Fills a sample 1x1 PNG base64 Data URL, saves it to disk, and verifies `Saved File`, `test-image.png`, and `filePath` |
 | `08-jsb-media-download-file.yaml` | `jsb`, `media`, `playground` | `media.downloadFile` | Downloads a deterministic PNG from the local fixture server and verifies `filePath` (`.png`) and `httpCode: 200` |
+| `09-jsb-suite.yaml` | `jsb`, `playground` | All methods below, plus `e2e.echo` / `e2e.emitEvent` | Opens the E2E-only `jsb-suite.lynx.bundle` page, which calls each method through the real pipe with success and error cases and prints one `[PASS|FAIL|INFO] <case> code=<n>` line per case; the flow asserts `JSB_SUITE_RESULT: PASS` |
 
 ### Built-in Method Status
 
-- `sparkling-navigation` (`router.open`, `router.close`, `navigate`): covered.
-- `sparkling-storage` (`storage.setItem`, `storage.getItem`): covered.
-- `sparkling-media`: `media.saveDataURL` and `media.downloadFile` are covered. `media.chooseMedia`, `media.uploadFile`, and `media.uploadImage` are not yet automated because the demo UI depends on system photo picker / camera dialogs; `scripts/e2e/fixture-server.py` already exposes a `POST` endpoint for future upload flows.
+- `sparkling-navigation`: `router.open` / `router.close` / `navigate` via UI flows; `router.open` missing `scheme` (-3) via the suite.
+- `sparkling-storage`: `setItem` / `getItem` via UI flow; the suite adds `removeItem`, read-after-remove, missing `key` for all three (-3), and wrong-typed / null `key` (INFO only).
+- `sparkling-media`: `saveDataURL` / `downloadFile` via UI flows; the suite adds `uploadFile` and `uploadImage` (multipart POST to the fixture server, using the file `saveDataURL` wrote) and missing required params (-3). `media.chooseMedia` is still not automated: every call opens the system photo picker / camera.
+- Bridge-level (suite): calling an unregistered method returns -2; `e2e.echo` checks that a nested payload (string, int, float, bool, array, object) survives JS -> native -> JS; `e2e.emitEvent` checks that a native event reaches `pipe.on` with the sent token.
+
+### JSB Suite
+
+`packages/playground/src/lib/jsbSuite.ts` defines the cases and `packages/playground/src/pages/jsb-suite` runs them. Gating cases decide `JSB_SUITE_RESULT`; INFO cases record behaviour that is not specified yet (type coercion, `null` params) without failing the run. Expected codes are shared by both platforms: `1` success, `-2` unregistered method, `-3` invalid parameter.
+
+`e2e.echo` and `e2e.emitEvent` are debug-only probe methods registered by the Playground app itself (Android: `app/src/debug/.../e2e/E2EProbeMethods.kt`; iOS: `SparklingGo/E2E/E2EProbeMethods.swift`, inside `#if DEBUG`). The suite page always uses fixture port `18923`. `src/lib/__tests__/jsbSuite.test.ts` checks the suite logic against an in-memory bridge.
 
 ## Layout
 
@@ -112,7 +120,7 @@ maestro --platform ios test \
 | `E2E_ARTIFACTS_DIR` | Android, iOS | `.e2e-artifacts/playground-{android,ios}` | Output directory for JUnit reports, screenshots, recordings, and logs |
 | `E2E_RECORD_VIDEO` | Android, iOS | `1` | Record the full Maestro run into `recordings/*.mp4` (`0` to disable) |
 | `E2E_FIXTURE_PORT` | Android, iOS | `18923` | Port for the local HTTP fixture server |
-| `DOWNLOAD_TEST_URL` | Android, iOS | `http://10.0.2.2:18923/sample.png` (Android) / `http://127.0.0.1:18923/sample.png` (iOS) | Override target URL for `08-jsb-media-download-file.yaml` |
+| `DOWNLOAD_TEST_URL` | Android, iOS | `http://10.0.2.2:18923/sample.png` (Android) / `http://127.0.0.1:18923/sample.png` (iOS) | Override target URL for `08-jsb-media-download-file.yaml` (the suite page always uses port `18923`) |
 | `MAESTRO_BIN` | Android, iOS | `~/.maestro/bin/maestro` | Path to Maestro executable (falls back to `PATH`) |
 | `SPARKLING_ABI_FILTERS` | Android | `x86_64` | Gradle ABI filter (`x86_64` for CI emulators, `arm64-v8a` for arm64 devices/emulators) |
 | `ANDROID_SERIAL` | Android | First connected `adb` device | Target Android device serial |
@@ -138,7 +146,7 @@ When a run fails, both runner scripts re-run the first failed flow once to captu
 
 - `report.xml`: JUnit test report with per-flow pass/fail status and duration.
 - `maestro-stdout.txt` and `maestro-debug/`: Maestro step output and debug traces.
-- `screenshots/`: Per-flow key-state PNGs captured by Maestro `takeScreenshot` (`01-home-and-open-page.png` through `08-jsb-media-download-file.png`).
+- `screenshots/`: Per-flow key-state PNGs captured by Maestro `takeScreenshot` (`01-home-and-open-page.png` through `09-jsb-suite.png`).
 - `recordings/`: Full-run simulator/emulator screen recording MP4(s) captured during `maestro test`.
 - `initial-launch.png`, `failed-flow-screen.png`, `final-screen.png`: Runner-level screen captures.
 - `failed-flow-window.xml` / `failed-flow-maestro-hierarchy.json` / `final-maestro-hierarchy.json`: Accessibility tree dumps for diagnosing selector mismatches.

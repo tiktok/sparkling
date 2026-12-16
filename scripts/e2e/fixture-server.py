@@ -40,9 +40,23 @@ class FixtureHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", "0") or "0")
-        if length > 0:
-            self.rfile.read(length)
+        # Upload endpoint for media.uploadFile / media.uploadImage. Accepts any
+        # path; drains the body (Content-Length or chunked) and reports its size.
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            length = 0
+            while True:
+                size_line = self.rfile.readline().split(b";", 1)[0].strip()
+                chunk_size = int(size_line or b"0", 16)
+                if chunk_size == 0:
+                    self.rfile.readline()
+                    break
+                self.rfile.read(chunk_size)
+                self.rfile.readline()
+                length += chunk_size
+        else:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            if length > 0:
+                self.rfile.read(length)
         body = b'{"ok":true,"bytes":' + str(length).encode("ascii") + b"}"
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
