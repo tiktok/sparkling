@@ -514,7 +514,7 @@ test_ios() {
     run_step "simctl-boot" 240 xcrun simctl boot "$sim_udid"
   fi
   run_step "simctl-bootstatus" 360 xcrun simctl bootstatus "$sim_udid"
-  # Give SpringBoard / installd a moment to settle on headless Intel macOS runners
+  # Give SpringBoard / installd a moment to settle on headless macOS runners
   sleep 5
 
   echo "==> [e2e:ios] Installing $APP_PATH ($(du -sh "$APP_PATH" 2>/dev/null | awk '{print $1}' || echo '?'))"
