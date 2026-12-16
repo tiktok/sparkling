@@ -41,6 +41,8 @@ export default defineConfig({
         return toSparklingScheme(url)
       },
     }),
-    pluginReactLynx(),
+    pluginReactLynx({
+      enableAccessibilityElement: true,
+    }),
   ],
 })
