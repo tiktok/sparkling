@@ -1,0 +1,23 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Device & OS Info"
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+- tapOn: "Device & OS Info"
+- extendedWaitUntil:
+    visible: "GlobalProps — Device & OS"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "^(android|ios)$"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "osVersion"

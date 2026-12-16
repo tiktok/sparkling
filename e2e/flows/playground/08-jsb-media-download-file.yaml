@@ -1,0 +1,65 @@
+appId: ${APP_ID}
+tags:
+  - jsb
+  - media
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Download & Save"
+    direction: DOWN
+    speed: 65
+    timeout: 60000
+    visibilityPercentage: 80
+- tapOn: "Download & Save"
+- extendedWaitUntil:
+    visible: "Download a File"
+    timeout: 20000
+- tapOn: "https://picsum.photos/200"
+- inputText: "${DOWNLOAD_TEST_URL}"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+      - tapOn: "Download a File"
+- scrollUntilVisible:
+    element: "^Download$"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "^Download$"
+- scrollUntilVisible:
+    element: "Response Data"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: "filePath"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*\\.png.*"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: "httpCode"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: "^200$"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
