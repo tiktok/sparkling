@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Navigation Stack"
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    centerElement: true
+- tapOn: "Navigation Stack"
+- extendedWaitUntil:
+    visible: "Page Stack"
+    timeout: 20000
+- assertVisible: "You are 1 level deep.*"
+- scrollUntilVisible:
+    element: "Push Level 2"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Push Level 2"
+- extendedWaitUntil:
+    visible: "You are 2 levels deep.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Pop \\(Close\\)"
+    direction: DOWN
+    speed: 65
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Pop \\(Close\\)"
+- extendedWaitUntil:
+    visible: "Push Level 2"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Pop \\(Close\\)"
+    direction: DOWN
+    speed: 65
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Pop \\(Close\\)"
+- extendedWaitUntil:
+    visible: "Navigation Stack"
+    timeout: 20000

@@ -1,0 +1,298 @@
+name: E2E Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to run E2E on'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+      android_abi:
+        description: 'Android ABI filter for Playground Debug APK'
+        required: false
+        default: 'x86_64'
+        type: choice
+        options:
+          - x86_64
+          - arm64-v8a
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22.23.2'
+  PNPM_VERSION: '10.26.0'
+  MAESTRO_CLI_NO_ANALYTICS: '1'
+  MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+
+jobs:
+  changes:
+    name: Detect E2E scope
+    runs-on: ubuntu-latest
+    outputs:
+      run_e2e: ${{ github.event_name != 'pull_request' || steps.filter.outputs.e2e_scope == 'true' }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Detect changed paths with plain git (dorny/paths-filter is not on the
+      # tiktok org's allowed-actions list). Patterns use git `:(glob)` pathspecs.
+      - name: Paths filter
+        if: github.event_name == 'pull_request'
+        id: filter
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          pathspecs=(
+            ':(glob)packages/playground/**'
+            ':(glob)packages/sparkling-sdk/**'
+            ':(glob)packages/sparkling-method/**'
+            ':(glob)packages/methods/**'
+            ':(glob)packages/sparkling-debug-tool/**'
+            ':(glob)packages/sparkling-app-cli/**'
+            ':(glob)packages/common/**'
+            ':(glob)e2e/**'
+            ':(glob)scripts/e2e/**'
+            ':(glob).github/workflows/e2e.yml'
+            ':(glob)package.json'
+            ':(glob)pnpm-lock.yaml'
+          )
+
+          if [ -z "$PR_BASE_SHA" ] || ! git cat-file -e "${PR_BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "No usable PR base commit (base=${PR_BASE_SHA:-<none>}); marking e2e_scope=true."
+            echo "e2e_scope=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          matched="$(git diff --name-only "$PR_BASE_SHA" HEAD -- "${pathspecs[@]}")"
+          if [ -n "$matched" ]; then
+            echo "Matched E2E paths:"
+            printf '%s\n' "$matched" | sed 's/^/  /'
+            echo "e2e_scope=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No E2E-scoped paths changed."
+            echo "e2e_scope=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  e2e-playground-android:
+    name: E2E Playground (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: changes
+    if: needs.changes.outputs.run_e2e == 'true' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'android')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Install pnpm via Corepack (pnpm/action-setup is not on the tiktok org's
+      # allowed-actions list) and cache the pnpm store with actions/cache.
+      - name: Setup pnpm
+        shell: bash
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          corepack enable
+          actual="$(pnpm --version)"
+          if [ "$actual" != "$PNPM_VERSION" ]; then
+            echo "::error::pnpm $actual from package.json packageManager does not match PNPM_VERSION $PNPM_VERSION"
+            exit 1
+          fi
+          store_path="$(pnpm store path --silent)"
+          echo "PNPM_STORE_PATH=$store_path" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE_PATH }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+
+      - name: Setup JDK 11 (Gradle build)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Playground Android APK
+        env:
+          SPARKLING_ABI_FILTERS: ${{ github.event_name == 'workflow_dispatch' && inputs.android_abi || 'x86_64' }}
+        run: bash scripts/e2e/run-playground-android.sh --build-only
+
+      - name: Setup JDK 17 (Maestro)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+
+      - name: Boot Android Emulator and run Playground E2E
+        run: bash scripts/e2e/with-android-emulator.sh bash scripts/e2e/run-playground-android.sh --test-only
+
+      - name: Upload Android E2E artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-playground-android
+          path: .e2e-artifacts/playground-android/
+          if-no-files-found: ignore
+
+  e2e-playground-ios:
+    name: E2E Playground (iOS)
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    needs: changes
+    if: needs.changes.outputs.run_e2e == 'true' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ios')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Setup pnpm
+        shell: bash
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          corepack enable
+          actual="$(pnpm --version)"
+          if [ "$actual" != "$PNPM_VERSION" ]; then
+            echo "::error::pnpm $actual from package.json packageManager does not match PNPM_VERSION $PNPM_VERSION"
+            exit 1
+          fi
+          store_path="$(pnpm store path --silent)"
+          echo "PNPM_STORE_PATH=$store_path" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE_PATH }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          working-directory: packages/playground/ios
+
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-cocoapods-${{ hashFiles('packages/playground/ios/Podfile', 'packages/playground/ios/Gemfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cocoapods-
+
+      - name: Restore iOS Pods and DerivedData cache
+        id: ios-build-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            packages/playground/ios/Pods
+            packages/playground/ios/Podfile.lock
+            packages/playground/ios/generated/lynx-library
+            packages/playground/ios/build
+          key: ${{ runner.os }}-${{ runner.arch }}-ios-build-v2-${{ hashFiles('packages/playground/ios/Podfile', 'packages/playground/ios/Gemfile.lock', 'packages/sparkling-sdk/ios/**/*.podspec', 'packages/sparkling-method/ios/**/*.podspec', 'packages/methods/**/ios/**/*.podspec') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-ios-build-v2-
+            ${{ runner.os }}-${{ runner.arch }}-ios-build-v1-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+
+      - name: Show Xcode and simulator state
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Build Playground iOS App
+        timeout-minutes: 65
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/packages/playground/ios/Gemfile
+          XCODEBUILD_TIMEOUT_SECONDS: '3600'
+        run: bash scripts/e2e/run-playground-ios.sh --build-only
+
+      - name: Save iOS Pods and DerivedData cache
+        if: steps.ios-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            packages/playground/ios/Pods
+            packages/playground/ios/Podfile.lock
+            packages/playground/ios/generated/lynx-library
+            packages/playground/ios/build
+          key: ${{ steps.ios-build-cache.outputs.cache-primary-key }}
+
+      - name: Boot iOS Simulator and run Playground E2E
+        timeout-minutes: 45
+        env:
+          BUNDLE_GEMFILE: ${{ github.workspace }}/packages/playground/ios/Gemfile
+        run: bash scripts/e2e/run-playground-ios.sh --test-only
+
+      - name: Upload iOS E2E artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-playground-ios
+          path: .e2e-artifacts/playground-ios/
+          if-no-files-found: ignore

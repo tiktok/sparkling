@@ -1,0 +1,50 @@
+appId: ${APP_ID}
+tags:
+  - jsb
+  - router
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Passing Data"
+    direction: DOWN
+    timeout: 15000
+    visibilityPercentage: 100
+    centerElement: true
+- tapOn: "Passing Data"
+- extendedWaitUntil:
+    visible: "Send Custom Params"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Navigate with Params"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Navigate with Params"
+- extendedWaitUntil:
+    visible: "Navigation Target"
+    timeout: 20000
+- assertVisible: "containerID"
+- scrollUntilVisible:
+    element: "Custom Params"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- assertVisible: "userId"
+- assertVisible: "42"
+- assertVisible: "action"
+- assertVisible: "view"
+- scrollUntilVisible:
+    element: "Close Page"
+    direction: DOWN
+    speed: 65
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Close Page"
+- extendedWaitUntil:
+    visible: "Send Custom Params"
+    timeout: 20000

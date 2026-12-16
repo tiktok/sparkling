@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- assertVisible: "Scheme & Navigation"
+- tapOn:
+    text: "Go"
+    below: "Open Page"
+- extendedWaitUntil:
+    visible: "GlobalProps — Screen & Safe Area"
+    timeout: 20000
+- assertVisible: "Screen Layout Diagram"
+- assertNotVisible: "Failed to load.*"
