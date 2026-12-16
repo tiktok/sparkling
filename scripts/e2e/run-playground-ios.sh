@@ -379,8 +379,23 @@ build_ios() {
 
   CURRENT_STAGE="pod-check"
   cd "$IOS_DIR"
+  # Fingerprint everything that requires a fresh `pod install`: the Podfile, every
+  # podspec, and the list of tracked files in the local development pods (adding or
+  # removing a source file changes the generated Pods project). Podfile.lock is not
+  # committed and is restored from cache, so it cannot be trusted on its own.
   local podfile_sha
-  podfile_sha="$(shasum -a 256 Podfile | awk '{print $1}')"
+  podfile_sha="$(
+    cd "$ROOT_DIR"
+    {
+      shasum -a 256 "$IOS_DIR/Podfile" | awk '{print $1}'
+      git ls-files -s -- '*.podspec' | awk '{print $2, $4}'
+      git ls-files -- \
+        'packages/sparkling-sdk/ios' \
+        'packages/sparkling-method/ios' \
+        'packages/sparkling-debug-tool/ios' \
+        'packages/methods/*/ios'
+    } | shasum -a 256 | awk '{print $1}'
+  )"
   local cached_podfile_sha=""
   if [[ -f "$IOS_DIR/Pods/.e2e-podfile-sha" ]]; then
     cached_podfile_sha="$(cat "$IOS_DIR/Pods/.e2e-podfile-sha" 2>/dev/null || true)"
