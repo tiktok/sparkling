@@ -3,20 +3,29 @@ tags:
   - smoke
   - playground
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Open Page"
-    timeout: 30000
-- scrollUntilVisible:
-    element: "setItem / getItem"
-    direction: DOWN
-    speed: 65
-    timeout: 40000
-    visibilityPercentage: 80
-- tapOn: "setItem / getItem"
-- extendedWaitUntil:
-    visible: "Store a key-value pair.*"
-    timeout: 20000
+# "setItem / getItem" sits in the lower half of the home page. On iOS a fast
+# scroll without centering can leave the item near the bottom edge so tapOn
+# fails to open the page (seen once on CI while the same flow passed on
+# re-run), so scroll slower, center the item, and retry from a fresh launch.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Open Page"
+          timeout: 30000
+      - scrollUntilVisible:
+          element: "setItem / getItem"
+          direction: DOWN
+          speed: 40
+          timeout: 40000
+          visibilityPercentage: 50
+          centerElement: true
+      - tapOn: "setItem / getItem"
+      - extendedWaitUntil:
+          visible: "Store a key-value pair.*"
+          timeout: 20000
 - scrollUntilVisible:
     element: "Save"
     direction: DOWN

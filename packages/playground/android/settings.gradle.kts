@@ -30,6 +30,16 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Resolve Robolectric's pre-instrumented Android SDK jars from Google's
+        // Maven Central mirror first to avoid transient HTTP failures against
+        // repo1.maven.org on cloud CI runners, with mavenCentral() as fallback.
+        maven {
+            name = "GoogleMavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2")
+            content {
+                includeModule("org.robolectric", "android-all-instrumented")
+            }
+        }
         mavenCentral()
     }
 }
