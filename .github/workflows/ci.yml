@@ -476,6 +476,16 @@ jobs:
         working-directory: packages/playground
         run: pnpm run:ios
 
+  check-internal-refs:
+    name: Check internal references
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan tracked files for internal references
+        run: scripts/check-internal-refs.sh
+
   lint-android-kotlin:
     name: Lint Android Kotlin
     runs-on: ubuntu-latest
