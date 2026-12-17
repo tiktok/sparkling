@@ -18,6 +18,7 @@ class IDLMethodRegistryTest {
     // Create concrete test classes for different method names
     private class TestMethod1 : IDLBridgeMethod {
         override val name: String = "testMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -31,6 +32,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod2 : IDLBridgeMethod {
         override val name: String = "webMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -44,6 +46,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod3 : IDLBridgeMethod {
         override val name: String = "optimizedMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -57,6 +60,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod4 : IDLBridgeMethod {
         override val name: String = "findableMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -70,6 +74,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod5 : IDLBridgeMethod {
         override val name: String = "existingMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -83,6 +88,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod6 : IDLBridgeMethod {
         override val name: String = "method1"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -96,6 +102,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod7 : IDLBridgeMethod {
         override val name: String = "method2"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -109,6 +116,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod8 : IDLBridgeMethod {
         override val name: String = "nullCacheMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -122,6 +130,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethod9 : IDLBridgeMethod {
         override val name: String = "localMethod"
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
@@ -135,6 +144,7 @@ class IDLMethodRegistryTest {
 
     private class TestMethodEmpty : IDLBridgeMethod {
         override val name: String = ""
+
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,

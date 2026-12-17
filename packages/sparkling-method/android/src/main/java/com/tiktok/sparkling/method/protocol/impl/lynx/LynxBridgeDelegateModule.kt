@@ -32,8 +32,13 @@ open class LynxBridgeDelegateModule protected constructor(
         const val NAME = "spkPipe"
     }
 
+    /** Dispatches a bridge call from a LynxView to [RealLynxBridgeDelegate]. */
     @LynxMethod
-    open fun call(bridgeName: String, params: ReadableMap? = null, callback: Callback? = null) {
+    open fun call(
+        bridgeName: String,
+        params: ReadableMap? = null,
+        callback: Callback? = null,
+    ) {
         if (context.isEmbeddedModeOn) {
             resolveEmbeddedBridgeContext()?.let {
                 realLynxBridgeDelegate.setBridgeContext(it)

@@ -65,10 +65,11 @@ class BridgeLocalPoolBehaviorTest {
         val local = ConstructedMethod("local")
         val global = ConstructedMethod("global")
         var globalCalls = 0
-        val globalProvider = IDLMethodProvider {
-            globalCalls++
-            global
-        }
+        val globalProvider =
+            IDLMethodProvider {
+                globalCalls++
+                global
+            }
         every {
             SparklingBridgeManager.findIDLMethodProvider(BridgePlatformType.WEB, any(), any())
         } returns globalProvider
@@ -183,7 +184,9 @@ class BridgeLocalPoolBehaviorTest {
         assertSame(replacement, pool.getBridge("replace.method", BridgePlatformType.LYNX))
     }
 
-    private class ConstructedMethod(override val name: String) : IDLBridgeMethod {
+    private class ConstructedMethod(
+        override val name: String,
+    ) : IDLBridgeMethod {
         var releaseCalls = 0
         var releaseFailure: Throwable? = null
 

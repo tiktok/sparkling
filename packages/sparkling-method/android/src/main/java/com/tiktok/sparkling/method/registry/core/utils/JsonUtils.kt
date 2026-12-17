@@ -142,13 +142,34 @@ object JsonUtils {
             while (iterator.hasNext()) {
                 val key = iterator.next()
                 when (json.opt(key)) {
-                    is Long -> put(key, json.optLong(key))
-                    is Double -> put(key, json.optDouble(key))
-                    is Int -> put(key, json.optInt(key))
-                    is String -> put(key, json.optString(key))
-                    is JSONObject -> put(key, jsonToMap(json.optJSONObject(key)))
-                    is JSONArray -> put(key, jsonToList(json.optJSONArray(key)))
-                    is Boolean -> put(key, json.optBoolean(key))
+                    is Long -> {
+                        put(key, json.optLong(key))
+                    }
+
+                    is Double -> {
+                        put(key, json.optDouble(key))
+                    }
+
+                    is Int -> {
+                        put(key, json.optInt(key))
+                    }
+
+                    is String -> {
+                        put(key, json.optString(key))
+                    }
+
+                    is JSONObject -> {
+                        put(key, jsonToMap(json.optJSONObject(key)))
+                    }
+
+                    is JSONArray -> {
+                        put(key, jsonToList(json.optJSONArray(key)))
+                    }
+
+                    is Boolean -> {
+                        put(key, json.optBoolean(key))
+                    }
+
                     else -> {
                         if (json.opt(key) == JSONObject.NULL) {
                             put(key, null)
@@ -165,13 +186,34 @@ object JsonUtils {
             val len = json.length()
             for (index in 0 until len) {
                 when (json.opt(index)) {
-                    is Long -> add(json.optLong(index))
-                    is Double -> add(json.optDouble(index))
-                    is Int -> add(json.getInt(index))
-                    is String -> add(json.optString(index))
-                    is JSONObject -> add(jsonToMap(json.optJSONObject(index)))
-                    is JSONArray -> add(jsonToList(json.optJSONArray(index)))
-                    is Boolean -> add(json.optBoolean(index))
+                    is Long -> {
+                        add(json.optLong(index))
+                    }
+
+                    is Double -> {
+                        add(json.optDouble(index))
+                    }
+
+                    is Int -> {
+                        add(json.getInt(index))
+                    }
+
+                    is String -> {
+                        add(json.optString(index))
+                    }
+
+                    is JSONObject -> {
+                        add(jsonToMap(json.optJSONObject(index)))
+                    }
+
+                    is JSONArray -> {
+                        add(jsonToList(json.optJSONArray(index)))
+                    }
+
+                    is Boolean -> {
+                        add(json.optBoolean(index))
+                    }
+
                     else -> {
                         if (json.opt(index) == JSONObject.NULL) {
                             add(null)

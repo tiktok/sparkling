@@ -59,20 +59,21 @@ class IDLMethodRegistryCacheExtensionTest {
 
     @Test
     fun successfulHostNameFallbackIsCachedWithoutRepeatingModelWork() {
-        val cache = object : HostCache() {
-            var fallbackCount = 0
-            var cacheCount = 0
+        val cache =
+            object : HostCache() {
+                var fallbackCount = 0
+                var cacheCount = 0
 
-            override fun cacheMethodClass(clazz: Class<out IDLBridgeMethod>) {
-                cacheCount++
-                super.cacheMethodClass(clazz)
-            }
+                override fun cacheMethodClass(clazz: Class<out IDLBridgeMethod>) {
+                    cacheCount++
+                    super.cacheMethodClass(clazz)
+                }
 
-            override fun onNameUnresolved(clazz: Class<out IDLBridgeMethod>): String {
-                fallbackCount++
-                return "host-fallback"
+                override fun onNameUnresolved(clazz: Class<out IDLBridgeMethod>): String {
+                    fallbackCount++
+                    return "host-fallback"
+                }
             }
-        }
         val method = IDLMethodRegistryCacheTest.UnnamedMethod::class.java
         repeat(2) { assertEquals("host-fallback", cache.find(method)) }
         assertEquals(1, cache.fallbackCount)
@@ -83,20 +84,25 @@ class IDLMethodRegistryCacheExtensionTest {
     fun hostLookupErrorsReachTheReportingHookAndReturnAnEmptyName() {
         val failure = IllegalStateException("host lookup failed")
         val method = IDLMethodRegistryCacheTest.OwnMethod::class.java
-        val cache = object : HostCache() {
-            override val TAG = "HostCache"
-            var reportedClass: Class<out IDLBridgeMethod>? = null
-            var reportedMessage: String? = null
-            var reportedError: Throwable? = null
+        val cache =
+            object : HostCache() {
+                override val TAG = "HostCache"
+                var reportedClass: Class<out IDLBridgeMethod>? = null
+                var reportedMessage: String? = null
+                var reportedError: Throwable? = null
 
-            override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = throw failure
+                override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = throw failure
 
-            override fun onFindFailed(clazz: Class<out IDLBridgeMethod>, errorMsg: String, e: Throwable) {
-                reportedClass = clazz
-                reportedMessage = errorMsg
-                reportedError = e
+                override fun onFindFailed(
+                    clazz: Class<out IDLBridgeMethod>,
+                    errorMsg: String,
+                    e: Throwable,
+                ) {
+                    reportedClass = clazz
+                    reportedMessage = errorMsg
+                    reportedError = e
+                }
             }
-        }
         assertEquals("", cache.find(method))
         assertSame(method, cache.reportedClass)
         assertSame(failure, cache.reportedError)
@@ -109,17 +115,13 @@ class IDLMethodRegistryCacheExtensionTest {
             addAnnotationCache(clazz)
         }
 
-        override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? =
-            readNameFrom(clazz, HostName::class.java) { it.name } ?: super.readMethodName(clazz)
+        override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = readNameFrom(clazz, HostName::class.java) { it.name } ?: super.readMethodName(clazz)
 
-        override fun findParamModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? =
-            findModelClassByAnnotation(clazz, HostParams::class.java) ?: super.findParamModelClass(clazz)
+        override fun findParamModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? = findModelClassByAnnotation(clazz, HostParams::class.java) ?: super.findParamModelClass(clazz)
 
-        override fun findResultModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? =
-            findModelClassByAnnotation(clazz, HostResult::class.java) ?: super.findResultModelClass(clazz)
+        override fun findResultModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? = findModelClassByAnnotation(clazz, HostResult::class.java) ?: super.findResultModelClass(clazz)
 
-        override fun isDefaultNestedType(type: KClass<out IDLMethodBaseModel>): Boolean =
-            type == HostSentinel::class || super.isDefaultNestedType(type)
+        override fun isDefaultNestedType(type: KClass<out IDLMethodBaseModel>): Boolean = type == HostSentinel::class || super.isDefaultNestedType(type)
 
         override fun readParamField(method: Method): IDLParamField? {
             val field = method.getAnnotation(HostField::class.java) ?: return super.readParamField(method)
@@ -134,7 +136,9 @@ class IDLMethodRegistryCacheExtensionTest {
 
     @Target(AnnotationTarget.FIELD)
     @Retention(AnnotationRetention.RUNTIME)
-    annotation class HostName(val name: String)
+    annotation class HostName(
+        val name: String,
+    )
 
     @Target(AnnotationTarget.CLASS)
     @Retention(AnnotationRetention.RUNTIME)

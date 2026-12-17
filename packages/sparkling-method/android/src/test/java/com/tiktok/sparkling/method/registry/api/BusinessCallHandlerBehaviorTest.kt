@@ -101,10 +101,11 @@ class BusinessCallHandlerBehaviorTest {
         val firstContext = mockk<IBridgeContext>()
         val secondContext = mockk<IBridgeContext>()
         val context = context(BridgePlatformType.LYNX)
-        val wrapped = JavaOnlyMap().apply {
-            putMap("data", JavaOnlyMap().apply { putString("value", "nested") })
-            putString("outer", "discarded")
-        }
+        val wrapped =
+            JavaOnlyMap().apply {
+                putMap("data", JavaOnlyMap().apply { putString("value", "nested") })
+                putString("outer", "discarded")
+            }
         val direct = JavaOnlyMap().apply { putString("value", "direct") }
         val json = JSONObject().put("data", JSONObject().put("value", "json")).put("outer", "kept")
         val callback = CapturingCallback()
@@ -161,14 +162,20 @@ class BusinessCallHandlerBehaviorTest {
 
         assertEquals(IDLBridgeMethod.UNKNOWN_ERROR, (callback.results.single() as JSONObject).getInt("code"))
         assertEquals(1, method.inputs.size)
-        assertSame(factoryFailure, runCatching {
-            handler.handle(context, call(context, "factory.failure", JSONObject()), callback)
-        }.exceptionOrNull())
+        assertSame(
+            factoryFailure,
+            runCatching {
+                handler.handle(context, call(context, "factory.failure", JSONObject()), callback)
+            }.exceptionOrNull(),
+        )
         handler.setBridgeContext(mockk())
         method.contextFailure = contextFailure
-        assertSame(contextFailure, runCatching {
-            handler.handle(context, call(context, "throwing", JSONObject()), callback)
-        }.exceptionOrNull())
+        assertSame(
+            contextFailure,
+            runCatching {
+                handler.handle(context, call(context, "throwing", JSONObject()), callback)
+            }.exceptionOrNull(),
+        )
         assertEquals(1, callback.results.size)
         assertEquals(1, method.inputs.size)
     }
@@ -202,11 +209,16 @@ class BusinessCallHandlerBehaviorTest {
 
     private fun context(platform: BridgePlatformType): BridgeContext = BridgeContext().apply { this.platformType = platform }
 
-    private fun call(context: BridgeContext, name: String, params: Any?): BridgeCall = BridgeCall(context).apply {
-        bridgeName = name
-        this.params = params
-        platform = Platform.Lynx
-    }
+    private fun call(
+        context: BridgeContext,
+        name: String,
+        params: Any?,
+    ): BridgeCall =
+        BridgeCall(context).apply {
+            bridgeName = name
+            this.params = params
+            platform = Platform.Lynx
+        }
 
     private class CapturingCallback : IBridgeMethodCallback {
         val results = mutableListOf<Any>()
@@ -216,9 +228,13 @@ class BusinessCallHandlerBehaviorTest {
         }
     }
 
-    private class ModelLessMethod(delegate: IDLBridgeMethod) : IDLBridgeMethod by delegate
+    private class ModelLessMethod(
+        delegate: IDLBridgeMethod,
+    ) : IDLBridgeMethod by delegate
 
-    private class CapturingMethod(override val name: String) : IDLBridgeMethod {
+    private class CapturingMethod(
+        override val name: String,
+    ) : IDLBridgeMethod {
         val inputs = mutableListOf<Map<String, Any?>>()
         val platforms = mutableListOf<IBridgePlatformType>()
         val contextsAtInvocation = mutableListOf<IBridgeContext?>()
@@ -239,7 +255,11 @@ class BusinessCallHandlerBehaviorTest {
             val outer: String?
         }
 
-        override fun realHandle(params: Map<String, Any?>, callback: IDLBridgeMethod.Callback, type: IBridgePlatformType) {
+        override fun realHandle(
+            params: Map<String, Any?>,
+            callback: IDLBridgeMethod.Callback,
+            type: IBridgePlatformType,
+        ) {
             inputs.add(params)
             platforms.add(type)
             contextsAtInvocation.add(currentContext)

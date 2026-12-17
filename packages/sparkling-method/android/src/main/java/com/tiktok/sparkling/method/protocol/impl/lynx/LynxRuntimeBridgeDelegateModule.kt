@@ -31,8 +31,13 @@ open class LynxRuntimeBridgeDelegateModule protected constructor(
         const val NAME = "runtimeBridge"
     }
 
+    /** Dispatches a bridge call from the Lynx background runtime to [RealLynxBridgeDelegate]. */
     @LynxMethod
-    open fun call(bridgeName: String, params: ReadableMap? = null, callback: Callback? = null) {
+    open fun call(
+        bridgeName: String,
+        params: ReadableMap? = null,
+        callback: Callback? = null,
+    ) {
         realLynxBridgeDelegate.call(bridgeName, params, callback, "LynxRuntime")
     }
 }

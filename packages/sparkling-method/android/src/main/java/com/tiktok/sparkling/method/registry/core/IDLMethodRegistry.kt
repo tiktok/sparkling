@@ -194,8 +194,7 @@ open class IDLMethodRegistry(
     protected open fun normalizePlatform(scope: IBridgePlatformType): IBridgePlatformType = scope
 
     /** Whether [platformType] represents the NONE platform, which never resolves any method. */
-    protected open fun isNonePlatform(platformType: IBridgePlatformType): Boolean =
-        normalizePlatform(platformType) == BridgePlatformType.NONE
+    protected open fun isNonePlatform(platformType: IBridgePlatformType): Boolean = normalizePlatform(platformType) == BridgePlatformType.NONE
 
     /** The platforms one registration covers. */
     protected open fun expandScope(scope: IBridgePlatformType): List<IBridgePlatformType> {
@@ -212,6 +211,5 @@ open class IDLMethodRegistry(
     }
 
     @Suppress("DEPRECATION")
-    private fun methodProviderFor(clazz: Class<out IDLBridgeMethod>): IDLMethodProvider =
-        IDLMethodProvider { clazz.newInstance() }
+    private fun methodProviderFor(clazz: Class<out IDLBridgeMethod>): IDLMethodProvider = IDLMethodProvider { clazz.newInstance() }
 }

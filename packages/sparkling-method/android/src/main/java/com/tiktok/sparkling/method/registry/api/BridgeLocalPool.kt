@@ -26,7 +26,6 @@ import java.util.concurrent.ConcurrentHashMap
  * [findGlobalMethodProvider]), and access the backing table ([methodTable]).
  */
 open class BridgeLocalPool : IReleasable {
-
     protected var bridgeContext: IBridgeContext? = null
         private set
 
@@ -99,8 +98,7 @@ open class BridgeLocalPool : IReleasable {
     }
 
     /** Shares the actual instance table with host extensions. */
-    protected fun methodTable(): ConcurrentHashMap<IBridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> =
-        map
+    protected fun methodTable(): ConcurrentHashMap<IBridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> = map
 
     /** Returns the platform bucket, creating it on first use. */
     protected fun getPlatformTypeCache(

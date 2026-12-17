@@ -136,9 +136,11 @@ class IDLMethodRegistryCacheTest {
             SparklingBridge.isDebugEnv = true
             // An interface has no superclass: preserve the existing lookup failure and debug log.
             assertEquals("", cache.find(IDLBridgeMethod::class.java))
-            assertTrue(ShadowLog.getLogsForTag("IDLMethodRegistryCache").any {
-                it.msg.startsWith("IDLMethodRegistryCache.find failed,clazz == ${IDLBridgeMethod::class.java.name}, e == ")
-            })
+            assertTrue(
+                ShadowLog.getLogsForTag("IDLMethodRegistryCache").any {
+                    it.msg.startsWith("IDLMethodRegistryCache.find failed,clazz == ${IDLBridgeMethod::class.java.name}, e == ")
+                },
+            )
         } finally {
             SparklingBridge.isDebugEnv = previousDebugEnv
         }
@@ -147,21 +149,26 @@ class IDLMethodRegistryCacheTest {
     @Test
     fun subclassesReceiveFailureDetailsAndCallingSuperDoesNotReport() {
         val failure = IllegalStateException("name reader failed")
-        val cache = object : IDLMethodRegistryCache() {
-            override val TAG = "CustomCache"
-            var reportedError: Throwable? = null
-            var reportedMessage: String? = null
-            var failureCount = 0
+        val cache =
+            object : IDLMethodRegistryCache() {
+                override val TAG = "CustomCache"
+                var reportedError: Throwable? = null
+                var reportedMessage: String? = null
+                var failureCount = 0
 
-            override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = throw failure
+                override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = throw failure
 
-            override fun onFindFailed(clazz: Class<out IDLBridgeMethod>, errorMsg: String, e: Throwable) {
-                reportedError = e
-                reportedMessage = errorMsg
-                failureCount++
-                super.onFindFailed(clazz, errorMsg, e)
+                override fun onFindFailed(
+                    clazz: Class<out IDLBridgeMethod>,
+                    errorMsg: String,
+                    e: Throwable,
+                ) {
+                    reportedError = e
+                    reportedMessage = errorMsg
+                    failureCount++
+                    super.onFindFailed(clazz, errorMsg, e)
+                }
             }
-        }
         val method = OwnMethod::class.java
         assertEquals("", cache.find(method))
         assertSame(failure, cache.reportedError)
@@ -187,9 +194,10 @@ class IDLMethodRegistryCacheTest {
     @Test
     fun backgroundParsingFailureDoesNotTurnAResolvedNameIntoARegistrationFailure() {
         val failure = IllegalStateException("model reader failed")
-        val cache = object : IDLMethodRegistryCache() {
-            override fun findParamModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? = throw failure
-        }
+        val cache =
+            object : IDLMethodRegistryCache() {
+                override fun findParamModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? = throw failure
+            }
         assertEquals("own", cache.find(OwnMethod::class.java))
         assertEquals(1, executor.pendingCount)
         val executionFailure = runCatching { executor.runPending() }.exceptionOrNull()
@@ -202,19 +210,24 @@ class IDLMethodRegistryCacheTest {
     @Test
     fun hostOverridesCanReplaceDefaultSchedulingAndHandleFailures() {
         val failure = IllegalStateException("host name reader failed")
-        val cache = object : IDLMethodRegistryCache() {
-            var reportedError: Throwable? = null
+        val cache =
+            object : IDLMethodRegistryCache() {
+                var reportedError: Throwable? = null
 
-            override fun cacheMethodClass(clazz: Class<out IDLBridgeMethod>) {
-                addAnnotationCache(clazz)
+                override fun cacheMethodClass(clazz: Class<out IDLBridgeMethod>) {
+                    addAnnotationCache(clazz)
+                }
+
+                override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = throw failure
+
+                override fun onFindFailed(
+                    clazz: Class<out IDLBridgeMethod>,
+                    errorMsg: String,
+                    e: Throwable,
+                ) {
+                    reportedError = e
+                }
             }
-
-            override fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = throw failure
-
-            override fun onFindFailed(clazz: Class<out IDLBridgeMethod>, errorMsg: String, e: Throwable) {
-                reportedError = e
-            }
-        }
         assertEquals("", cache.find(OwnMethod::class.java))
         assertSame(failure, cache.reportedError)
         assertEquals(0, executor.pendingCount)
@@ -224,8 +237,10 @@ class IDLMethodRegistryCacheTest {
     @Test
     fun globalAndContainerRegistriesRetainDeferredModelCaching() {
         val container = "cache-registry-test"
-        val field = IDLMethodRegistryCacheManager::class.java.getDeclaredField("processWideCache")
-            .apply { isAccessible = true }
+        val field =
+            IDLMethodRegistryCacheManager::class.java
+                .getDeclaredField("processWideCache")
+                .apply { isAccessible = true }
         val previous = field.get(null)
         field.set(null, null)
         try {
@@ -260,7 +275,10 @@ class IDLMethodRegistryCacheTest {
         @IDLMethodParamModel
         interface Params : IDLMethodBaseParamModel {
             @get:IDLMethodParamField(
-                keyPath = "choice", required = true, isEnum = true, primitiveClassType = String::class,
+                keyPath = "choice",
+                required = true,
+                isEnum = true,
+                primitiveClassType = String::class,
                 defaultValue = MethodParamDefaultValue(DefaultType.STRING, 2.5, "a", 7, true, 9L),
             )
             @get:IDLMethodStringEnum("a", "b")
@@ -346,10 +364,19 @@ class IDLMethodRegistryCacheTest {
             }
         }
 
-        override fun shutdown() { stopped = true }
+        override fun shutdown() {
+            stopped = true
+        }
+
         override fun isShutdown(): Boolean = stopped
+
         override fun isTerminated(): Boolean = stopped && pending.isEmpty()
-        override fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = isTerminated
+
+        override fun awaitTermination(
+            timeout: Long,
+            unit: TimeUnit,
+        ): Boolean = isTerminated
+
         override fun shutdownNow(): MutableList<Runnable> {
             stopped = true
             return pending.toMutableList().also { pending.clear() }

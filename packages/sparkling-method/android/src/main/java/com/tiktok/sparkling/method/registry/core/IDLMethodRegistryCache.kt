@@ -27,7 +27,6 @@ import kotlin.reflect.KClass
  * so a host subclass can override these seams to read both.
  */
 open class IDLMethodRegistryCache {
-
     protected open val TAG = "IDLMethodRegistryCache"
 
     private val cache: MutableMap<Class<out IDLBridgeMethod>, String> = ConcurrentHashMap()
@@ -43,8 +42,8 @@ open class IDLMethodRegistryCache {
      * Reading the name also schedules the model shapes to be read, since a class asked for its
      * name is about to be registered and will be asked to bind a payload soon after.
      */
-    fun find(clazz: Class<out IDLBridgeMethod>): String {
-        return try {
+    fun find(clazz: Class<out IDLBridgeMethod>): String =
+        try {
             var name = cache[clazz]
             if (name == null) {
                 cacheMethodClass(clazz)
@@ -66,7 +65,6 @@ open class IDLMethodRegistryCache {
             onFindFailed(clazz, errorMsg, e)
             ""
         }
-    }
 
     /**
      * Reads and stores the model shapes of [clazz] on the configured background executor,
@@ -93,9 +91,7 @@ open class IDLMethodRegistryCache {
     }
 
     /** The name declared on [clazz], read off the annotated field the code generator emits. */
-    protected open fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? {
-        return readNameFrom(clazz, IDLMethodName::class.java) { it.name }
-    }
+    protected open fun readMethodName(clazz: Class<out IDLBridgeMethod>): String? = readNameFrom(clazz, IDLMethodName::class.java) { it.name }
 
     /**
      * Last resort when no annotation carried a name. Returns null here; TikTok instantiates the
@@ -111,17 +107,11 @@ open class IDLMethodRegistryCache {
     ) = Unit
 
     /** Whether [type] is the sentinel meaning "this field holds no nested model". */
-    protected open fun isDefaultNestedType(type: KClass<out IDLMethodBaseModel>): Boolean {
-        return type == IDLMethodBaseModel.Default::class
-    }
+    protected open fun isDefaultNestedType(type: KClass<out IDLMethodBaseModel>): Boolean = type == IDLMethodBaseModel.Default::class
 
-    protected open fun findParamModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? {
-        return findModelClassByAnnotation(clazz, IDLMethodParamModel::class.java)
-    }
+    protected open fun findParamModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? = findModelClassByAnnotation(clazz, IDLMethodParamModel::class.java)
 
-    protected open fun findResultModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? {
-        return findModelClassByAnnotation(clazz, IDLMethodResultModel::class.java)
-    }
+    protected open fun findResultModelClass(clazz: Class<out IDLBridgeMethod>): Class<*>? = findModelClassByAnnotation(clazz, IDLMethodResultModel::class.java)
 
     /** Describes one getter of a model class, or null when it carries no field annotation. */
     protected open fun readParamField(method: Method): IDLParamField? {
@@ -141,15 +131,14 @@ open class IDLMethodRegistryCache {
     protected fun findModelClassByAnnotation(
         clazz: Class<out IDLBridgeMethod>,
         annotation: Class<out Annotation>,
-    ): Class<*>? {
-        return try {
+    ): Class<*>? =
+        try {
             clazz.superclass.declaredClasses.find { it.getAnnotation(annotation) != null }
                 ?: clazz.declaredClasses.find { it.getAnnotation(annotation) != null }
         } catch (e: Throwable) {
             LogUtils.e(TAG, "findModelClassByAnnotation failed, class == ${clazz.name}, e == ${e.message}")
             null
         }
-    }
 
     /** Reads [annotationClass] off a field of the generated superclass, then of [clazz] itself. */
     protected fun <T : Annotation> readNameFrom(
@@ -157,13 +146,15 @@ open class IDLMethodRegistryCache {
         annotationClass: Class<T>,
         nameOf: (T) -> String,
     ): String? {
-        val fromSuperclass = clazz.superclass.declaredFields
-            .find { it.getAnnotation(annotationClass) != null }
-            ?.getAnnotation(annotationClass)
-        val annotation = fromSuperclass
-            ?: clazz.declaredFields
+        val fromSuperclass =
+            clazz.superclass.declaredFields
                 .find { it.getAnnotation(annotationClass) != null }
                 ?.getAnnotation(annotationClass)
+        val annotation =
+            fromSuperclass
+                ?: clazz.declaredFields
+                    .find { it.getAnnotation(annotationClass) != null }
+                    ?.getAnnotation(annotationClass)
         return annotation?.let(nameOf)
     }
 
@@ -185,8 +176,8 @@ open class IDLMethodRegistryCache {
     private fun getIDLParamField(
         paramModelClass: Class<*>,
         models: HashMap<Class<out IDLMethodBaseModel>, IDLAnnotationModel>,
-    ): IDLAnnotationModel {
-        return paramModelClass.declaredMethods.fold(IDLAnnotationModel()) { acc, method ->
+    ): IDLAnnotationModel =
+        paramModelClass.declaredMethods.fold(IDLAnnotationModel()) { acc, method ->
             val idlParamField = readParamField(method)
             if (idlParamField != null) {
                 val nestedClassType = idlParamField.nestedClassType
@@ -203,5 +194,4 @@ open class IDLMethodRegistryCache {
             }
             acc
         }
-    }
 }

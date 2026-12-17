@@ -63,8 +63,7 @@ open class LynxPlatformDataProcessor(
      * Separate from [IDLParamModelReader.isDefaultNestedType] because the cache may hold fields
      * declared with annotations the reader does not read, which carry their own sentinel.
      */
-    protected open fun isCachedDefaultNestedType(type: KClass<out IDLMethodBaseModel>): Boolean =
-        type == IDLMethodBaseModel.Default::class
+    protected open fun isCachedDefaultNestedType(type: KClass<out IDLMethodBaseModel>): Boolean = type == IDLMethodBaseModel.Default::class
 
     /** Converts a value that is not a nested model. */
     protected open fun convertValue(value: Any?): Any? = Utils.getValue(value)
@@ -299,20 +298,17 @@ open class LynxPlatformDataProcessor(
      * NullPointerException, which the caller reports as an unknown error.
      */
 
-    private fun requireParamField(method: Method): IDLParamField {
-        return reader.readParamField(method)
+    private fun requireParamField(method: Method): IDLParamField =
+        reader.readParamField(method)
             ?: throw NullPointerException("${method.name} carries no param field annotation")
-    }
 
-    private fun requireStringEnumOptions(method: Method): Array<out String> {
-        return reader.readStringEnumOptions(method)
+    private fun requireStringEnumOptions(method: Method): Array<out String> =
+        reader.readStringEnumOptions(method)
             ?: throw NullPointerException("${method.name} carries no string enum annotation")
-    }
 
-    private fun requireIntEnumOptions(method: Method): IntArray {
-        return reader.readIntEnumOptions(method)
+    private fun requireIntEnumOptions(method: Method): IntArray =
+        reader.readIntEnumOptions(method)
             ?: throw NullPointerException("${method.name} carries no int enum annotation")
-    }
 
     override fun transformMapToPlatformData(
         params: Map<String, Any?>,

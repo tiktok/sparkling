@@ -29,10 +29,12 @@ class BridgeLocalPoolExtensionTest {
     @Test
     fun customHolderReceivesContextAndBothClassAndFactoryRegistrations() {
         val holder = HostHolder().apply { setIsLocalBridge(true) }
-        val pool = object : BridgeLocalPool() {
-            override fun localBridge(): LocalBridge = holder
-            fun currentContext(): IBridgeContext? = bridgeContext
-        }
+        val pool =
+            object : BridgeLocalPool() {
+                override fun localBridge(): LocalBridge = holder
+
+                fun currentContext(): IBridgeContext? = bridgeContext
+            }
         val context = mockk<IBridgeContext>()
         every { context.containerID } returns null
         val fromFactory = HostClassMethod()
@@ -62,17 +64,24 @@ class BridgeLocalPoolExtensionTest {
         val global = HostClassMethod()
         val localLookups = mutableListOf<Pair<IBridgePlatformType, String>>()
         val globalLookups = mutableListOf<Pair<IBridgePlatformType, String>>()
-        val pool = object : BridgeLocalPool() {
-            override fun findLocalMethodProvider(platformType: IBridgePlatformType, bridgeName: String): IDLMethodProvider? {
-                localLookups.add(platformType to bridgeName)
-                return if (bridgeName == "local") IDLMethodProvider { local } else null
-            }
+        val pool =
+            object : BridgeLocalPool() {
+                override fun findLocalMethodProvider(
+                    platformType: IBridgePlatformType,
+                    bridgeName: String,
+                ): IDLMethodProvider? {
+                    localLookups.add(platformType to bridgeName)
+                    return if (bridgeName == "local") IDLMethodProvider { local } else null
+                }
 
-            override fun findGlobalMethodProvider(platformType: IBridgePlatformType, bridgeName: String): IDLMethodProvider? {
-                globalLookups.add(platformType to bridgeName)
-                return if (bridgeName == "global") IDLMethodProvider { global } else null
+                override fun findGlobalMethodProvider(
+                    platformType: IBridgePlatformType,
+                    bridgeName: String,
+                ): IDLMethodProvider? {
+                    globalLookups.add(platformType to bridgeName)
+                    return if (bridgeName == "global") IDLMethodProvider { global } else null
+                }
             }
-        }
 
         repeat(2) { assertSame(local, pool.getBridge("local", BridgePlatformType.WEB)) }
         repeat(2) { assertSame(global, pool.getBridge("global", BridgePlatformType.LYNX)) }
@@ -90,9 +99,10 @@ class BridgeLocalPoolExtensionTest {
         val lynx = HostClassMethod()
         assertSame(webBucket, table[BridgePlatformType.WEB])
         webBucket["direct.web"] = web
-        table[BridgePlatformType.LYNX] = ConcurrentHashMap<String, IDLBridgeMethod>().apply {
-            put("direct.lynx", lynx)
-        }
+        table[BridgePlatformType.LYNX] =
+            ConcurrentHashMap<String, IDLBridgeMethod>().apply {
+                put("direct.lynx", lynx)
+            }
 
         assertSame(web, pool.getBridge("direct.web", BridgePlatformType.WEB))
         assertSame(lynx, pool.getBridge("direct.lynx", BridgePlatformType.LYNX))
@@ -106,9 +116,10 @@ class BridgeLocalPoolExtensionTest {
 
     @Test
     fun overriddenAllPlatformSelectsTheFallbackBucket() {
-        val pool = object : InspectablePool() {
-            override fun allPlatform(): BridgePlatformType = BridgePlatformType.LYNX
-        }
+        val pool =
+            object : InspectablePool() {
+                override fun allPlatform(): BridgePlatformType = BridgePlatformType.LYNX
+            }
         val defaultAll = HostClassMethod()
         val hostAll = HostClassMethod()
         pool.bucket(BridgePlatformType.ALL)["fallback"] = defaultAll
@@ -141,9 +152,11 @@ class BridgeLocalPoolExtensionTest {
     private open class InspectablePool : BridgeLocalPool() {
         fun table(): ConcurrentHashMap<IBridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> = methodTable()
 
-        fun bucket(platformType: IBridgePlatformType): ConcurrentHashMap<String, IDLBridgeMethod> =
-            getPlatformTypeCache(platformType)
+        fun bucket(platformType: IBridgePlatformType): ConcurrentHashMap<String, IDLBridgeMethod> = getPlatformTypeCache(platformType)
 
-        override fun findGlobalMethodProvider(platformType: IBridgePlatformType, bridgeName: String): IDLMethodProvider? = null
+        override fun findGlobalMethodProvider(
+            platformType: IBridgePlatformType,
+            bridgeName: String,
+        ): IDLMethodProvider? = null
     }
 }

@@ -32,7 +32,9 @@ class DefaultBridgeLifeClientImpBehaviorTest {
             this.platform = platform
         }
 
-    private class RefusingClient(private val reason: String) : IBridgeLifeClient() {
+    private class RefusingClient(
+        private val reason: String,
+    ) : IBridgeLifeClient() {
         var asked = 0
 
         override fun shouldHandleBridgeCall(

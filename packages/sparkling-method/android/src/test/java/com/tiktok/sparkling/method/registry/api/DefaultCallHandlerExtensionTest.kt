@@ -55,11 +55,12 @@ class DefaultCallHandlerExtensionTest {
         assertSame(fromClass, pool.getBridge("host.class", BridgePlatformType.WEB))
         assertSame(fromFactory, handler.getBridge(context, "factory"))
 
-        val call = BridgeCall(context).apply {
-            bridgeName = "factory"
-            params = JSONObject().put("value", "host")
-            platform = Platform.Web
-        }
+        val call =
+            BridgeCall(context).apply {
+                bridgeName = "factory"
+                params = JSONObject().put("value", "host")
+                platform = Platform.Web
+            }
         val callback = CapturingCallback()
         handler.handle(context, call, callback)
         assertSame(sdkContext, fromFactory.receivedContext)
@@ -78,20 +79,25 @@ class DefaultCallHandlerExtensionTest {
     fun handlingAndLookupReachTheInjectedProviderHooksAndReuseTheInstance() {
         val method = TrackingMethod()
         val lookups = mutableListOf<Pair<IBridgePlatformType, String>>()
-        val pool = object : BridgeLocalPool() {
-            override fun findLocalMethodProvider(platformType: IBridgePlatformType, bridgeName: String): IDLMethodProvider {
-                lookups.add(platformType to bridgeName)
-                return IDLMethodProvider { method }
+        val pool =
+            object : BridgeLocalPool() {
+                override fun findLocalMethodProvider(
+                    platformType: IBridgePlatformType,
+                    bridgeName: String,
+                ): IDLMethodProvider {
+                    lookups.add(platformType to bridgeName)
+                    return IDLMethodProvider { method }
+                }
             }
-        }
         val handler = HostHandler(pool)
         val context = BridgeContext().apply { platformType = BridgePlatformType.LYNX }
         val nested = JavaOnlyMap().apply { putString("value", "injected") }
-        val call = BridgeCall(context).apply {
-            bridgeName = "custom"
-            params = JavaOnlyMap().apply { putMap("data", nested) }
-            platform = Platform.Lynx
-        }
+        val call =
+            BridgeCall(context).apply {
+                bridgeName = "custom"
+                params = JavaOnlyMap().apply { putMap("data", nested) }
+                platform = Platform.Lynx
+            }
         val callback = CapturingCallback()
 
         handler.handle(context, call, callback)
@@ -105,13 +111,15 @@ class DefaultCallHandlerExtensionTest {
     @Test
     fun failedInjectedPoolReleaseDoesNotMarkTheHandlerReleased() {
         val failure = IllegalStateException("host release failed")
-        val pool = object : BridgeLocalPool() {
-            var shouldFail = true
-            override fun release() {
-                if (shouldFail) throw failure
-                super.release()
+        val pool =
+            object : BridgeLocalPool() {
+                var shouldFail = true
+
+                override fun release() {
+                    if (shouldFail) throw failure
+                    super.release()
+                }
             }
-        }
         val handler = HostHandler(pool)
         assertSame(failure, runCatching { handler.onRelease() }.exceptionOrNull())
         assertFalse(handler.isReleased())
@@ -131,16 +139,20 @@ class DefaultCallHandlerExtensionTest {
         assertSame(direct, handler.unwrap(wrapped))
     }
 
-    private class HostHandler(pool: BridgeLocalPool) : DefaultCallHandler(pool) {
+    private class HostHandler(
+        pool: BridgeLocalPool,
+    ) : DefaultCallHandler(pool) {
         fun unwrap(params: ReadableMap?): ReadableMap? = unWrapperParams(params)
     }
 
     private class HostPool : BridgeLocalPool() {
-        private val holder = object : LocalBridge() {
-            override fun createRegistry(): IDLMethodRegistry = object : IDLMethodRegistry() {
-                override fun resolveMethodName(clazz: Class<out IDLBridgeMethod>): String = "host.class"
+        private val holder =
+            object : LocalBridge() {
+                override fun createRegistry(): IDLMethodRegistry =
+                    object : IDLMethodRegistry() {
+                        override fun resolveMethodName(clazz: Class<out IDLBridgeMethod>): String = "host.class"
+                    }
             }
-        }
         var holderCalls = 0
         var releaseCalls = 0
 
@@ -170,17 +182,31 @@ class DefaultCallHandlerExtensionTest {
             val value: String?
         }
 
-        override fun setBridgeContext(bridgeContext: IBridgeContext) { receivedContext = bridgeContext }
+        override fun setBridgeContext(bridgeContext: IBridgeContext) {
+            receivedContext = bridgeContext
+        }
+
         override fun setProviderFactory(contextProviderFactory: ContextProviderFactory?) = Unit
-        override fun realHandle(params: Map<String, Any?>, callback: IDLBridgeMethod.Callback, type: IBridgePlatformType) {
+
+        override fun realHandle(
+            params: Map<String, Any?>,
+            callback: IDLBridgeMethod.Callback,
+            type: IBridgePlatformType,
+        ) {
             receivedParams = params
             callback.invoke(reply)
         }
-        override fun release() { releaseCalls++ }
+
+        override fun release() {
+            releaseCalls++
+        }
     }
 
     private class CapturingCallback : IBridgeMethodCallback {
         var result: Any? = null
-        override fun onBridgeResult(parcel: Any) { result = parcel }
+
+        override fun onBridgeResult(parcel: Any) {
+            result = parcel
+        }
     }
 }

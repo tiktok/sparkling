@@ -2,7 +2,11 @@
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
 
+@file:SuppressLint("2-4-KtPropertyName")
+
 package com.tiktok.sparkling.method.protocol.entity
+
+import android.annotation.SuppressLint
 
 /**
  * The type bridge APIs use to say which front end issued a call. [Platform] holds the values the
@@ -18,5 +22,7 @@ interface IPlatform {
  * Front ends the minimum runtime can serve.
  */
 enum class Platform : IPlatform {
-    Lynx, Web, Other,
+    Lynx,
+    Web,
+    Other,
 }

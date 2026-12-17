@@ -112,8 +112,9 @@ object IDLMethodResultModelArguments {
     ) where T : IDLMethodBaseModel {
         val getters = clazz.declaredMethods.filter { reader.readField(it)?.isGetter == true }
         getters.forEach { getterMethod ->
-            val annotationModel = reader.readField(getterMethod)
-                ?: return@forEach
+            val annotationModel =
+                reader.readField(getterMethod)
+                    ?: return@forEach
             val keyPath = annotationModel.keyPath
             val required = annotationModel.required
             val returnType = getterMethod.returnType
@@ -226,7 +227,10 @@ object IDLMethodResultModelArguments {
         return reader.readIntEnumOptions(getterMethod)
     }
 
-    private fun usesIntEnum(returnType: Class<*>, annotationModel: IDLParamField): Boolean {
+    private fun usesIntEnum(
+        returnType: Class<*>,
+        annotationModel: IDLParamField,
+    ): Boolean {
         if (returnType == Number::class.java) {
             return true
         }
@@ -234,7 +238,10 @@ object IDLMethodResultModelArguments {
             annotationModel.primitiveClassType == Number::class
     }
 
-    private fun usesStringEnum(returnType: Class<*>, annotationModel: IDLParamField): Boolean {
+    private fun usesStringEnum(
+        returnType: Class<*>,
+        annotationModel: IDLParamField,
+    ): Boolean {
         if (returnType == String::class.java) {
             return true
         }

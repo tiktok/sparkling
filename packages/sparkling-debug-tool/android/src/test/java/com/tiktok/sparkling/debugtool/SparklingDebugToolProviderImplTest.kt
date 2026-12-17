@@ -41,17 +41,23 @@ import org.robolectric.annotation.Config
 class SparklingDebugToolProviderImplTest {
     private lateinit var previousDispatcher: BridgeThreadDispatcher
     private var previousProviders: Any? = null
-    private val providersField = SparklingDebugToolRegistry::class.java
-        .getDeclaredField("testProviders").apply { isAccessible = true }
+    private val providersField =
+        SparklingDebugToolRegistry::class.java
+            .getDeclaredField("testProviders")
+            .apply { isAccessible = true }
 
     @Before
     fun setUp() {
         previousDispatcher = SparklingBridge.bridgeThreadDispatcher
-        SparklingBridge.bridgeThreadDispatcher = object : BridgeThreadDispatcher() {
-            override fun dispatchLynxBridgeThread(call: BridgeCall, jsbRealCallBlock: (Boolean) -> Unit?) {
-                jsbRealCallBlock(true)
+        SparklingBridge.bridgeThreadDispatcher =
+            object : BridgeThreadDispatcher() {
+                override fun dispatchLynxBridgeThread(
+                    call: BridgeCall,
+                    jsbRealCallBlock: (Boolean) -> Unit?,
+                ) {
+                    jsbRealCallBlock(true)
+                }
             }
-        }
         previousProviders = providersField.get(SparklingDebugToolRegistry)
         providersField.set(SparklingDebugToolRegistry, listOf(SparklingDebugToolProviderImpl()))
         MethodInvocationStore.setCapacity(300)
@@ -78,9 +84,12 @@ class SparklingDebugToolProviderImplTest {
         harness.attachAgain()
         harness.attachAgain()
         var notifications = 0
-        val listener = object : MethodInvocationStore.Listener {
-            override fun onMethodInvocationsChanged() { notifications++ }
-        }
+        val listener =
+            object : MethodInvocationStore.Listener {
+                override fun onMethodInvocationsChanged() {
+                    notifications++
+                }
+            }
         MethodInvocationStore.addListener(listener)
         try {
             val invocation = harness.call("repeated-attach")
@@ -291,9 +300,12 @@ class SparklingDebugToolProviderImplTest {
     fun directMockResultRecordsOneCompletedInvocationWithoutCallingNative() {
         val harness = Harness()
         val phases = mutableListOf<List<MethodInvocation>>()
-        val listener = object : MethodInvocationStore.Listener {
-            override fun onMethodInvocationsChanged() { phases += records() }
-        }
+        val listener =
+            object : MethodInvocationStore.Listener {
+                override fun onMethodInvocationsChanged() {
+                    phases += records()
+                }
+            }
         MethodInvocationStore.addListener(listener)
         try {
             val results = harness.callWithMockResult("mock-result")
@@ -340,12 +352,13 @@ class SparklingDebugToolProviderImplTest {
 
     private fun assertListenerIsolation(code: Int) {
         var notifications = 0
-        val listener = object : MethodInvocationStore.Listener {
-            override fun onMethodInvocationsChanged() {
-                notifications++
-                throw IllegalStateException("Inspector listener failed")
+        val listener =
+            object : MethodInvocationStore.Listener {
+                override fun onMethodInvocationsChanged() {
+                    notifications++
+                    throw IllegalStateException("Inspector listener failed")
+                }
             }
-        }
         MethodInvocationStore.addListener(listener)
         try {
             val invocation = Harness().call("listener")
@@ -370,7 +383,12 @@ class SparklingDebugToolProviderImplTest {
         assertTrue(record.startTimeMs > 0L)
     }
 
-    private fun assertCompleted(pending: MethodInvocation, completed: MethodInvocation, code: Int, marker: String) {
+    private fun assertCompleted(
+        pending: MethodInvocation,
+        completed: MethodInvocation,
+        code: Int,
+        marker: String,
+    ) {
         assertEquals(pending.id, completed.id)
         assertEquals(pending.params, completed.params)
         assertEquals(pending.startTimeMs, completed.startTimeMs)
@@ -381,7 +399,11 @@ class SparklingDebugToolProviderImplTest {
         assertEquals(marker, JSONObject(requireNotNull(completed.result)).getJSONObject("data").getString("marker"))
     }
 
-    private fun assertJsResult(invocation: Invocation, code: Int, marker: String) {
+    private fun assertJsResult(
+        invocation: Invocation,
+        code: Int,
+        marker: String,
+    ) {
         val result = invocation.jsResults.single()
         assertEquals(code, result.getInt("code"))
         assertEquals(marker, result.getJSONObject("data").getString("marker"))
@@ -404,11 +426,14 @@ class SparklingDebugToolProviderImplTest {
             SparklingDebugToolRegistry.attachBridge(bridge)
         }
 
-        fun attachAgain() { SparklingDebugToolRegistry.attachBridge(bridge) }
-
-        fun replaceCalls(): ReplacingCallInterceptor = ReplacingCallInterceptor().also {
-            bridge.registerJSBMockInterceptor(it)
+        fun attachAgain() {
+            SparklingDebugToolRegistry.attachBridge(bridge)
         }
+
+        fun replaceCalls(): ReplacingCallInterceptor =
+            ReplacingCallInterceptor().also {
+                bridge.registerJSBMockInterceptor(it)
+            }
 
         fun lastNativeCall(): BridgeCall = handler.calls.last()
 
@@ -424,12 +449,17 @@ class SparklingDebugToolProviderImplTest {
         }
 
         fun callWithMockResult(marker: String): List<JSONObject> {
-            bridge.registerJSBMockInterceptor(object : BridgeMockInterceptor() {
-                override fun invokeBridgeResult(originCall: BridgeCall): BridgeResult = BridgeResult(
-                    JSONObject().put("code", 1).put("msg", "fixture")
-                        .put("data", JSONObject().put("marker", marker).put("httpStatus", 200)),
-                )
-            })
+            bridge.registerJSBMockInterceptor(
+                object : BridgeMockInterceptor() {
+                    override fun invokeBridgeResult(originCall: BridgeCall): BridgeResult =
+                        BridgeResult(
+                            JSONObject()
+                                .put("code", 1)
+                                .put("msg", "fixture")
+                                .put("data", JSONObject().put("marker", marker).put("httpStatus", 200)),
+                        )
+                },
+            )
             val callbackCount = handler.callbacks.size
             return dispatch("mock-request").also {
                 assertEquals("A direct mock result must bypass the native handler", callbackCount, handler.callbacks.size)
@@ -438,30 +468,49 @@ class SparklingDebugToolProviderImplTest {
 
         fun sendEventAndCapture(payload: JSONObject): List<Pair<String, Any?>> {
             val delivered = mutableListOf<Pair<String, Any?>>()
-            bridge.getBridgeContext().registerProtocol(object : IBridgeProtocol(bridge.getBridgeContext()) {
-                override fun sendEvent(name: String, params: Any?) { delivered += name to params }
-                override fun init() = Unit
-                override fun createBridgeCall(msg: String): BridgeCall = BridgeCall(mContext).apply {
-                    bridgeName = msg
-                    platform = Platform.Lynx
-                }
-            })
+            bridge.getBridgeContext().registerProtocol(
+                object : IBridgeProtocol(bridge.getBridgeContext()) {
+                    override fun sendEvent(
+                        name: String,
+                        params: Any?,
+                    ) {
+                        delivered += name to params
+                    }
+
+                    override fun init() = Unit
+
+                    override fun createBridgeCall(msg: String): BridgeCall =
+                        BridgeCall(mContext).apply {
+                            bridgeName = msg
+                            platform = Platform.Lynx
+                        }
+                },
+            )
             bridge.sendEvent("fixture.nativeEvent", payload)
             return delivered
         }
 
-        fun call(marker: String, includeParams: Boolean = true): Invocation {
+        fun call(
+            marker: String,
+            includeParams: Boolean = true,
+        ): Invocation {
             val callbackIndex = handler.callbacks.size
             val results = dispatch(marker, includeParams)
             assertEquals("The real dispatcher must reach the native handler", callbackIndex + 1, handler.callbacks.size)
             return Invocation(handler.callbacks[callbackIndex], results)
         }
 
-        private fun dispatch(marker: String, includeParams: Boolean = true): MutableList<JSONObject> {
+        private fun dispatch(
+            marker: String,
+            includeParams: Boolean = true,
+        ): MutableList<JSONObject> {
             val results = mutableListOf<JSONObject>()
-            val request = if (includeParams) {
-                BridgeConverter.convertJSONObject2JavaOnlyMap(JSONObject().put("marker", marker))
-            } else null
+            val request =
+                if (includeParams) {
+                    BridgeConverter.convertJSONObject2JavaOnlyMap(JSONObject().put("marker", marker))
+                } else {
+                    null
+                }
             RealLynxBridgeDelegate(bridge.getBridgeContext()).call(
                 "fixture.sameName",
                 request,
@@ -479,11 +528,18 @@ class SparklingDebugToolProviderImplTest {
     private class ControlledNativeHandler : IBridgeHandler {
         val callbacks = mutableListOf<IBridgeMethodCallback>()
         val calls = mutableListOf<BridgeCall>()
-        override fun handle(bridgeContext: BridgeContext, call: BridgeCall, callback: IBridgeMethodCallback) {
+
+        override fun handle(
+            bridgeContext: BridgeContext,
+            call: BridgeCall,
+            callback: IBridgeMethodCallback,
+        ) {
             calls += call
             callbacks += callback
         }
+
         override fun onRelease() = Unit
+
         override fun isReleased(): Boolean = false
     }
 
@@ -493,16 +549,17 @@ class SparklingDebugToolProviderImplTest {
 
         override fun interceptBridgeCall(originCall: BridgeCall): BridgeCall {
             original = originCall
-            return BridgeCall(originCall.context).apply {
-                bridgeName = originCall.bridgeName
-                params = originCall.params
-                platform = originCall.platform
-                nameSpace = originCall.nameSpace
-                callbackId = originCall.callbackId
-                url = originCall.url
-                timestamp = originCall.timestamp
-                bridgeCallThreadType = originCall.bridgeCallThreadType
-            }.also { replacement = it }
+            return BridgeCall(originCall.context)
+                .apply {
+                    bridgeName = originCall.bridgeName
+                    params = originCall.params
+                    platform = originCall.platform
+                    nameSpace = originCall.nameSpace
+                    callbackId = originCall.callbackId
+                    url = originCall.url
+                    timestamp = originCall.timestamp
+                    bridgeCallThreadType = originCall.bridgeCallThreadType
+                }.also { replacement = it }
         }
     }
 
@@ -510,9 +567,14 @@ class SparklingDebugToolProviderImplTest {
         private val callback: IBridgeMethodCallback,
         val jsResults: MutableList<JSONObject>,
     ) {
-        fun complete(code: Int, marker: String) {
+        fun complete(
+            code: Int,
+            marker: String,
+        ) {
             callback.onBridgeResult(
-                JSONObject().put("code", code).put("msg", "fixture")
+                JSONObject()
+                    .put("code", code)
+                    .put("msg", "fixture")
                     .put("data", JSONObject().put("marker", marker).put("httpStatus", 200)),
             )
         }
