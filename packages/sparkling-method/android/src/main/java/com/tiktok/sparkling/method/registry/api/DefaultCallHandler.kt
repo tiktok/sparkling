@@ -36,8 +36,9 @@ open class DefaultCallHandler protected constructor(
         callback: IBridgeMethodCallback,
     ) {
         val platform = BridgeContext.getPlatformByBridgeContext(bridgeContext)
-        val bridge = pool.getBridge(call.bridgeName, platform)
-            ?: return BridgeMethodCallbackHelper.bridgeNotFound(callback)
+        val bridge =
+            pool.getBridge(call.bridgeName, platform)
+                ?: return BridgeMethodCallbackHelper.bridgeNotFound(callback)
 
         context?.let {
             bridge.setBridgeContext(it)

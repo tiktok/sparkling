@@ -25,26 +25,31 @@ import org.json.JSONObject
 /**
  * Runs a Web call: the carrier is a [JSONObject] and [WebPlatformDataProcessor] converts it.
  */
-class JsonProcessor @JvmOverloads constructor(
-    bridge: IDLBridgeMethod,
-    data: JSONObject,
-    val platForm: IPlatform = Platform.Web,
-) : BaseProcessor<JSONObject>(bridge, data) {
-    var context: IBridgeContext? = null
+class JsonProcessor
+    @JvmOverloads
+    constructor(
+        bridge: IDLBridgeMethod,
+        data: JSONObject,
+        val platForm: IPlatform = Platform.Web,
+    ) : BaseProcessor<JSONObject>(bridge, data) {
+        var context: IBridgeContext? = null
 
-    override fun getPlatformType() = BridgePlatformType.WEB
+        override fun getPlatformType() = BridgePlatformType.WEB
 
-    override val processor = WebPlatformDataProcessor().apply {
-        this@apply.context = this@JsonProcessor.context
+        override val processor =
+            WebPlatformDataProcessor().apply {
+                this@apply.context = this@JsonProcessor.context
+            }
+
+        override fun onError(
+            code: Int,
+            message: String,
+        ): JSONObject =
+            JSONObject().apply {
+                put("code", code)
+                put("msg", message)
+            }
     }
-
-    override fun onError(code: Int, message: String): JSONObject {
-        return JSONObject().apply {
-            put("code", code)
-            put("msg", message)
-        }
-    }
-}
 
 /**
  * Runs a Lynx call: the carrier is a [ReadableMap] and [LynxPlatformDataProcessor] converts it.
@@ -57,16 +62,21 @@ class ReadableMapProcessor(
 
     override fun getPlatformType() = BridgePlatformType.LYNX
 
-    override val processor = LynxPlatformDataProcessor().apply {
-        this@apply.context = this@ReadableMapProcessor.context
-    }
+    override val processor =
+        LynxPlatformDataProcessor().apply {
+            this@apply.context = this@ReadableMapProcessor.context
+        }
 
-    override fun onError(code: Int, message: String): ReadableMap {
-        return JavaOnlyMap.from(hashMapOf<String, Any>().apply {
-            put("code", code)
-            put("msg", message)
-        })
-    }
+    override fun onError(
+        code: Int,
+        message: String,
+    ): ReadableMap =
+        JavaOnlyMap.from(
+            hashMapOf<String, Any>().apply {
+                put("code", code)
+                put("msg", message)
+            },
+        )
 }
 
 /**
@@ -83,7 +93,6 @@ abstract class BaseProcessor<Input>(
     val bridge: IDLBridgeMethod,
     val data: Input,
 ) {
-
     abstract fun getPlatformType(): IBridgePlatformType
 
     abstract val processor: IPlatformDataProcessor<Input>
@@ -99,16 +108,20 @@ abstract class BaseProcessor<Input>(
                     )!!,
                 )
             } else {
-                bridge.realHandle(map, object : IDLBridgeMethod.Callback {
-                    override fun invoke(data: Map<String, Any?>) {
-                        val code = (data[IDLBridgeMethod.PARAM_CODE] as? Int) ?: IDLBridgeMethod.SUCCESS
-                        if (code != IDLBridgeMethod.SUCCESS) {
-                            callback.onBridgeResult(processor.transformMapToPlatformData(data, bridge::class.java)!!)
-                        } else {
-                            callback.onBridgeResult(processor.transformMapToPlatformData(data, bridge::class.java)!!)
+                bridge.realHandle(
+                    map,
+                    object : IDLBridgeMethod.Callback {
+                        override fun invoke(data: Map<String, Any?>) {
+                            val code = (data[IDLBridgeMethod.PARAM_CODE] as? Int) ?: IDLBridgeMethod.SUCCESS
+                            if (code != IDLBridgeMethod.SUCCESS) {
+                                callback.onBridgeResult(checkNotNull(processor.transformMapToPlatformData(data, bridge::class.java)))
+                            } else {
+                                callback.onBridgeResult(checkNotNull(processor.transformMapToPlatformData(data, bridge::class.java)))
+                            }
                         }
-                    }
-                }, getPlatformType())
+                    },
+                    getPlatformType(),
+                )
             }
         } catch (e: IllegalInputParamException) {
             callback.onBridgeResult(onError(IDLBridgeMethod.INVALID_PARAM, e.toString())!!)
@@ -121,5 +134,9 @@ abstract class BaseProcessor<Input>(
         }
     }
 
-    abstract fun onError(code: Int, message: String): Input
+    /** Builds a platform-specific error payload for the given error code and message. */
+    abstract fun onError(
+        code: Int,
+        message: String,
+    ): Input
 }

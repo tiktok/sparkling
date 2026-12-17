@@ -18,7 +18,7 @@ interface IBridgeHandler {
     fun handle(
         bridgeContext: BridgeContext,
         call: BridgeCall,
-        callback: IBridgeMethodCallback
+        callback: IBridgeMethodCallback,
     )
 
     fun onRelease()

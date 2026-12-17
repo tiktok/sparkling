@@ -26,15 +26,14 @@ import com.tiktok.sparkling.method.registry.core.IBridgePlatformType
 open class BridgeContext {
     companion object {
         /** The platform a lookup for this container uses: Lynx, Web, or every platform otherwise. */
-        fun getPlatformByBridgeContext(bridgeContext: BridgeContext): BridgePlatformType {
-            return if (bridgeContext.platformType == BridgePlatformType.LYNX) {
+        fun getPlatformByBridgeContext(bridgeContext: BridgeContext): BridgePlatformType =
+            if (bridgeContext.platformType == BridgePlatformType.LYNX) {
                 BridgePlatformType.LYNX
             } else if (bridgeContext.platformType == BridgePlatformType.WEB) {
                 BridgePlatformType.WEB
             } else {
                 BridgePlatformType.ALL
             }
-        }
     }
 
     var platformType: IBridgePlatformType = BridgePlatformType.ALL
@@ -70,8 +69,10 @@ open class BridgeContext {
     var lynxBackgroundRuntime: LynxBackgroundRuntime? = null
     var containerId: String? = ""
     var protocols: MutableList<IBridgeProtocol> = mutableListOf()
+
     /** Debug and host observers for this container's calls and native-to-JS events. */
     val bridgeMonitors: MutableSet<IBridgeMonitor> = mutableSetOf()
+
     /** Dispatches JSB calls for this container. The runtime instance may be a host subclass. */
     var dispatcher: BridgeDispatcher? = null
 
@@ -102,6 +103,6 @@ open class BridgeContext {
         (bridgeLifeClientImp as? DefaultBridgeLifeClientImp)?.registerIBridgeLifeClient(bridgeLifeClient)
     }
 
-    open fun getCurrentUrl(): String? =
-        lynxView?.templateUrl ?: lynxBackgroundRuntime?.lastScriptUrl
+    /** Returns the current template or script URL associated with this bridge context. */
+    open fun getCurrentUrl(): String? = lynxView?.templateUrl ?: lynxBackgroundRuntime?.lastScriptUrl
 }

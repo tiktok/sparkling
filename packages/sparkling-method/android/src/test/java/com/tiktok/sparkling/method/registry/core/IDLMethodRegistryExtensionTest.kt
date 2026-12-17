@@ -136,10 +136,11 @@ class IDLMethodRegistryExtensionTest {
         val bridge = HostBridge()
         val table = bridge.exposedTable()
         val original = IDLMethodRegistry().apply { namespace = "shared" }
-        val replacement = IDLMethodRegistry().apply {
-            namespace = "shared"
-            registerMethodProvider("replacement", IDLMethodProvider { IDLMethodRegistryBehaviorTest.ReplacementMethod() })
-        }
+        val replacement =
+            IDLMethodRegistry().apply {
+                namespace = "shared"
+                registerMethodProvider("replacement", IDLMethodProvider { IDLMethodRegistryBehaviorTest.ReplacementMethod() })
+            }
 
         bridge.registerRegistry(original)
         assertSame(original, table["shared"])
@@ -155,13 +156,15 @@ class IDLMethodRegistryExtensionTest {
     private class HostBridge : LocalBridge() {
         val created = mutableListOf<HostRegistry>()
 
-        override fun createRegistry(): IDLMethodRegistry =
-            HostRegistry(isLocalBridge, bridgeContext).also { created.add(it) }
+        override fun createRegistry(): IDLMethodRegistry = HostRegistry(isLocalBridge, bridgeContext).also { created.add(it) }
 
         fun exposedTable() = registryTable()
     }
 
-    private class HostRegistry(local: Boolean, context: IBridgeContext?) : IDLMethodRegistry(local, context) {
+    private class HostRegistry(
+        local: Boolean,
+        context: IBridgeContext?,
+    ) : IDLMethodRegistry(local, context) {
         val observedLocal: Boolean get() = isLocalBridgeRegistry
         val observedContext: IBridgeContext? get() = bridgeContext
         var resolutionCount = 0

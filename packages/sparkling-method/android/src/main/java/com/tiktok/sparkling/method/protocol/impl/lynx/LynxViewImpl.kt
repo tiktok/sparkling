@@ -13,7 +13,9 @@ import com.tiktok.sparkling.method.protocol.BridgeContext
 /**
  * Registers the JSB modules of a container on Lynx builders and background runtime options.
  */
-open class LynxViewImpl(context: BridgeContext) {
+open class LynxViewImpl(
+    context: BridgeContext,
+) {
     private val TAG = "LynxViewImpl"
     protected val mContext = context
 

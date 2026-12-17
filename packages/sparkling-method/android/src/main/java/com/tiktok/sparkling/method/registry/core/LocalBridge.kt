@@ -14,7 +14,6 @@ import java.util.concurrent.ConcurrentHashMap
  * [createRegistry] and customize namespace replacement through [registerRegistry].
  */
 open class LocalBridge {
-
     open val TAG = "LocalBridge"
 
     protected var isLocalBridge: Boolean = false

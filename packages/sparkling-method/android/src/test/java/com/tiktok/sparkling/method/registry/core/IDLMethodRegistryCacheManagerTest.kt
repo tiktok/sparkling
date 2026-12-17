@@ -83,12 +83,13 @@ class IDLMethodRegistryCacheManagerTest {
         val executor = Executors.newFixedThreadPool(8)
         val start = CountDownLatch(1)
         try {
-            val calls = (1..8).map {
-                executor.submit<IDLMethodRegistryCache> {
-                    assertTrue(start.await(10, TimeUnit.SECONDS))
-                    IDLRegistryCache.getRealIDLRegistryCache()
+            val calls =
+                (1..8).map {
+                    executor.submit<IDLMethodRegistryCache> {
+                        assertTrue(start.await(10, TimeUnit.SECONDS))
+                        IDLRegistryCache.getRealIDLRegistryCache()
+                    }
                 }
-            }
             start.countDown()
             val results = calls.map { it.get(10, TimeUnit.SECONDS) }
             results.forEach { assertSame(results.first(), it) }
@@ -107,14 +108,16 @@ class IDLMethodRegistryCacheManagerTest {
                 cacheField.set(null, null)
                 val installed = HostCache()
                 val start = CountDownLatch(1)
-                val lookup = executor.submit<IDLMethodRegistryCache> {
-                    assertTrue(start.await(10, TimeUnit.SECONDS))
-                    IDLRegistryCache.getRealIDLRegistryCache()
-                }
-                val install = executor.submit {
-                    assertTrue(start.await(10, TimeUnit.SECONDS))
-                    IDLMethodRegistryCacheManager.installProcessWideCache(installed)
-                }
+                val lookup =
+                    executor.submit<IDLMethodRegistryCache> {
+                        assertTrue(start.await(10, TimeUnit.SECONDS))
+                        IDLRegistryCache.getRealIDLRegistryCache()
+                    }
+                val install =
+                    executor.submit {
+                        assertTrue(start.await(10, TimeUnit.SECONDS))
+                        IDLMethodRegistryCacheManager.installProcessWideCache(installed)
+                    }
                 start.countDown()
                 lookup.get(10, TimeUnit.SECONDS)
                 install.get(10, TimeUnit.SECONDS)

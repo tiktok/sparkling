@@ -35,6 +35,7 @@ open class BridgeDispatcher {
         val TAG = "BridgeDispatcher"
 
         internal val bridgeRegisterLock = Any()
+
         @Volatile
         internal var bridgeRegisterCompleted = false
         internal var bridgeRegisterRunningThread: Thread? = null
@@ -212,13 +213,14 @@ open class BridgeDispatcher {
         callback: IBridgeCallback,
         context: BridgeContext,
     ) {
-        val jsbHandler = if (context.shouldHandleWithBusinessHandler(call)) {
-            call.hitBusinessHandler = true
-            context.businessCallHandler
-        } else {
-            call.hitBusinessHandler = false
-            bridgeHandler
-        }
+        val jsbHandler =
+            if (context.shouldHandleWithBusinessHandler(call)) {
+                call.hitBusinessHandler = true
+                context.businessCallHandler
+            } else {
+                call.hitBusinessHandler = false
+                bridgeHandler
+            }
         if (jsbHandler == null) {
             callback.onBridgeResult(
                 createBridgeResult(
@@ -245,14 +247,15 @@ open class BridgeDispatcher {
         call: BridgeCall,
         callback: IBridgeCallback,
         context: BridgeContext,
-    ): IBridgeMethodCallback = object : IBridgeMethodCallback {
-        override fun onBridgeResult(parcel: Any) {
-            context.bridgeClient.onBridgeCallback()
-            val result = createBridgeResult(parcel)
-            val bridgeResult = context.jsbMockInterceptor?.interceptBridgeResult(call, result) ?: result
-            callback.onBridgeResult(bridgeResult, call)
+    ): IBridgeMethodCallback =
+        object : IBridgeMethodCallback {
+            override fun onBridgeResult(parcel: Any) {
+                context.bridgeClient.onBridgeCallback()
+                val result = createBridgeResult(parcel)
+                val bridgeResult = context.jsbMockInterceptor?.interceptBridgeResult(call, result) ?: result
+                callback.onBridgeResult(bridgeResult, call)
+            }
         }
-    }
 
     /** Invokes [bridgeHandler] without the protocol intercept chain. */
     fun handleRawJSBCall(
@@ -324,8 +327,7 @@ open class BridgeDispatcher {
             )
         }
 
-        private fun namespaceOf(call: BridgeCall): String =
-            call.nameSpace.takeIf { it.isNotBlank() } ?: context.getNamespace() ?: "bridge-dispatcher"
+        private fun namespaceOf(call: BridgeCall): String = call.nameSpace.takeIf { it.isNotBlank() } ?: context.getNamespace() ?: "bridge-dispatcher"
 
         /** The platform the call came from; a call whose platform is not set yet counts as [BridgePlatformType.ALL]. */
         private fun platformOf(call: BridgeCall): BridgePlatformType =

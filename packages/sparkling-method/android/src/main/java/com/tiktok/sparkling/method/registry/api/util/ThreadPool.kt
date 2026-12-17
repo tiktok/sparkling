@@ -56,8 +56,9 @@ object ThreadPool {
         if (current != null) {
             return current
         }
-        val created = CommonDependsProvider.hostThreadPoolExecutorDepend?.getNormalThreadExecutor()
-            ?: createDefault()
+        val created =
+            CommonDependsProvider.hostThreadPoolExecutorDepend?.getNormalThreadExecutor()
+                ?: createDefault()
         executor = created
         return created
     }

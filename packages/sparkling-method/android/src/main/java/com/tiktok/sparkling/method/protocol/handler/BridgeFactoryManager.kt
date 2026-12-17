@@ -14,5 +14,8 @@ import com.tiktok.sparkling.method.protocol.entity.BridgeCall
  */
 open class BridgeFactoryManager {
     /** Creates and registers the named method if it is missing on this container. */
-    open fun checkAndInitBridge(bridgeContext: BridgeContext, call: BridgeCall) {}
+    open fun checkAndInitBridge(
+        bridgeContext: BridgeContext,
+        call: BridgeCall,
+    ) {}
 }

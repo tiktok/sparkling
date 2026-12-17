@@ -73,6 +73,7 @@ class IDLRegistryCacheCompatibilityTest {
         val local = IDLMethodRegistryCache()
         IDLMethodRegistryCacheManager.registerIDLMethodRegistryCache(container, local)
         val field = IDLMethodRegistryCacheManager::class.java.getDeclaredField("map").apply { isAccessible = true }
+
         @Suppress("UNCHECKED_CAST")
         val entries = field.get(null) as Map<String, WeakReference<IDLMethodRegistryCache>>
         val reference = requireNotNull(entries[container])

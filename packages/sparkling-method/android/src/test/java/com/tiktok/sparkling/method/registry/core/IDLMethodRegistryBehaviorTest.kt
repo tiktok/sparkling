@@ -152,7 +152,11 @@ class IDLMethodRegistryBehaviorTest {
         val bridge = LocalBridge()
         val first = IDLMethodProvider { CountingMethod() }
         val second = IDLMethodProvider { ReplacementMethod() }
-        fun registry(namespace: String, provider: IDLMethodProvider): IDLMethodRegistry =
+
+        fun registry(
+            namespace: String,
+            provider: IDLMethodProvider,
+        ): IDLMethodRegistry =
             IDLMethodRegistry().apply {
                 this.namespace = namespace
                 registerMethodProvider("same-name", provider, BridgePlatformType.WEB)
@@ -168,14 +172,24 @@ class IDLMethodRegistryBehaviorTest {
         assertNull(bridge.findIDLMethodProvider(BridgePlatformType.LYNX, "same-name", "main"))
     }
 
-    open class NamedMethod(override val name: String) : IDLBridgeMethod {
-        override fun realHandle(params: Map<String, Any?>, callback: IDLBridgeMethod.Callback, type: IBridgePlatformType) = Unit
+    open class NamedMethod(
+        override val name: String,
+    ) : IDLBridgeMethod {
+        override fun realHandle(
+            params: Map<String, Any?>,
+            callback: IDLBridgeMethod.Callback,
+            type: IBridgePlatformType,
+        ) = Unit
+
         override fun setProviderFactory(contextProviderFactory: ContextProviderFactory?) = Unit
+
         override fun setBridgeContext(bridgeContext: IBridgeContext) = Unit
     }
 
     class CountingMethod : NamedMethod("counted") {
-        init { constructions++ }
+        init {
+            constructions++
+        }
 
         companion object {
             var constructions = 0
@@ -187,6 +201,8 @@ class IDLMethodRegistryBehaviorTest {
     class EmptyNameMethod : NamedMethod("")
 
     class ThrowingMethod : NamedMethod("throwing") {
-        init { throw IllegalStateException("constructor failure") }
+        init {
+            throw IllegalStateException("constructor failure")
+        }
     }
 }

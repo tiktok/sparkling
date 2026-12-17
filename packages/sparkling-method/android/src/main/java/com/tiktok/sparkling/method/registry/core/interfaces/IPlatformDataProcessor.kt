@@ -20,11 +20,17 @@ import com.tiktok.sparkling.method.registry.core.IDLBridgeMethod
  * converting first. The registry takes the interface for the same reason.
  */
 interface IPlatformDataProcessor<Data> {
-
     fun matchPlatformType(platformType: IBridgePlatformType): Boolean
 
     //    @Throws(IllegalInputParamException::class)
-    fun transformPlatformDataToMap(params: Data, clazz: Class<out IDLBridgeMethod>): Map<String, Any?>?
+    fun transformPlatformDataToMap(
+        params: Data,
+        clazz: Class<out IDLBridgeMethod>,
+    ): Map<String, Any?>?
 
-    fun transformMapToPlatformData(params: Map<String, Any?>, clazz: Class<out IDLBridgeMethod>): Data
+    /** Converts a bridge result map back into the container's native payload type. */
+    fun transformMapToPlatformData(
+        params: Map<String, Any?>,
+        clazz: Class<out IDLBridgeMethod>,
+    ): Data
 }

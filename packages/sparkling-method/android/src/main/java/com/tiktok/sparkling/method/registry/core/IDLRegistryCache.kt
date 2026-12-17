@@ -19,14 +19,12 @@ object IDLRegistryCache {
         get() = getRealIDLRegistryCache().BRIDGE_RESULT_MAP
 
     /** Returns the shared manager's default or host-installed process-wide cache. */
-    fun getRealIDLRegistryCache(): IDLMethodRegistryCache =
-        checkNotNull(IDLMethodRegistryCacheManager.provideIDLMethodRegistryCache(null))
+    fun getRealIDLRegistryCache(): IDLMethodRegistryCache = checkNotNull(IDLMethodRegistryCacheManager.provideIDLMethodRegistryCache(null))
 
     /** Retains the existing static JVM entry point for resolving a method's name. */
     @JvmStatic
     fun find(clazz: Class<out IDLBridgeMethod>): String = getRealIDLRegistryCache().find(clazz)
 
     /** Reads result metadata from the same cache exposed by the legacy map getters. */
-    fun getAnnotationDataByResultClass(resultModelClazz: Class<*>): IDLAnnotationData? =
-        getRealIDLRegistryCache().getAnnotationDataByResultClass(resultModelClazz)
+    fun getAnnotationDataByResultClass(resultModelClazz: Class<*>): IDLAnnotationData? = getRealIDLRegistryCache().getAnnotationDataByResultClass(resultModelClazz)
 }

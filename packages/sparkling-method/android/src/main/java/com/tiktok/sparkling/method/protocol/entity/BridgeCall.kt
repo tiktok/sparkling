@@ -15,9 +15,8 @@ import org.json.JSONObject
  * state, such as auth or telemetry, extends this class.
  */
 open class BridgeCall(
-    open val context: BridgeContext
+    open val context: BridgeContext,
 ) {
-
     companion object {
         const val DEFAULT_NAMESPACE = "DEFAULT"
     }
@@ -41,23 +40,24 @@ open class BridgeCall(
 
     var cancelCallBack: CancelCallbackType = CancelCallbackType.NONE
 
-    //for lifeClient
+    // for lifeClient
     internal var callBeginTime: Long = 0
-    internal var invocation: String = "" //same as rawReq
+    internal var invocation: String = "" // same as rawReq
     internal var beginCreateCallBaskMsgTime: Long = 0
     internal var endCreateCallBaskMsgTime: Long = 0
     internal var callbackMsg: String? = null
     internal var lynxCallbackMap: JavaOnlyMap? = null
     internal var isInMainThread: Boolean = true
     internal var jsbEngine: String = ""
-    //for call to get invocation's jsonObject
+
+    // for call to get invocation's jsonObject
     internal var invocationJson: JSONObject? = null
 
-    override fun toString(): String {
-        return "BridgeCall(callbackId='$callbackId', bridgeName='$bridgeName', hitBusinessHandler='$hitBusinessHandler', url='$url', msgType='$msgType', params='$params', sdkVersion=$sdkVersion, nameSpace='$nameSpace', frameUrl='$frameUrl')"
-    }
+    override fun toString(): String = "BridgeCall(callbackId='$callbackId', bridgeName='$bridgeName', hitBusinessHandler='$hitBusinessHandler', url='$url', msgType='$msgType', params='$params', sdkVersion=$sdkVersion, nameSpace='$nameSpace', frameUrl='$frameUrl')"
 }
 
 enum class CancelCallbackType {
-    NONE, ALL, ONLY_SUCCESS
+    NONE,
+    ALL,
+    ONLY_SUCCESS,
 }

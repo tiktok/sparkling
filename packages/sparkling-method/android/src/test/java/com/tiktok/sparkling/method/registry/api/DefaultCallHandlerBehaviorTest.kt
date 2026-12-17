@@ -75,10 +75,11 @@ class DefaultCallHandlerBehaviorTest {
         handler.registerLocalIDLMethod("payload") { method }
         val bridgeContext = context(BridgePlatformType.LYNX)
         val nested = JavaOnlyMap().apply { putString("value", "nested") }
-        val wrapped = JavaOnlyMap().apply {
-            putMap("data", nested)
-            putString("outer", "discarded")
-        }
+        val wrapped =
+            JavaOnlyMap().apply {
+                putMap("data", nested)
+                putString("outer", "discarded")
+            }
         val direct = JavaOnlyMap().apply { putString("value", "direct") }
         val json = JSONObject().put("data", JSONObject().put("value", "json")).put("outer", "kept")
         val callback = CapturingCallback()
@@ -197,9 +198,10 @@ class DefaultCallHandlerBehaviorTest {
         assertTrue(handler.isReleased())
     }
 
-    private fun sdkContext(): IBridgeContext = mockk<IBridgeContext>().also {
-        every { it.containerID } returns null
-    }
+    private fun sdkContext(): IBridgeContext =
+        mockk<IBridgeContext>().also {
+            every { it.containerID } returns null
+        }
 
     private fun context(platform: BridgePlatformType): BridgeContext = BridgeContext().apply { this.platformType = platform }
 
@@ -208,22 +210,28 @@ class DefaultCallHandlerBehaviorTest {
         name: String,
         params: Any?,
         platform: Platform = Platform.Web,
-    ): BridgeCall = BridgeCall(context).apply {
-        bridgeName = name
-        this.params = params
-        this.platform = platform
-    }
+    ): BridgeCall =
+        BridgeCall(context).apply {
+            bridgeName = name
+            this.params = params
+            this.platform = platform
+        }
 
     private class CapturingCallback : IBridgeMethodCallback {
         val results = mutableListOf<Any>()
+
         override fun onBridgeResult(parcel: Any) {
             results.add(parcel)
         }
     }
 
-    private class ModelLessMethod(delegate: IDLBridgeMethod) : IDLBridgeMethod by delegate
+    private class ModelLessMethod(
+        delegate: IDLBridgeMethod,
+    ) : IDLBridgeMethod by delegate
 
-    private class CapturingMethod(override val name: String) : IDLBridgeMethod {
+    private class CapturingMethod(
+        override val name: String,
+    ) : IDLBridgeMethod {
         val inputs = mutableListOf<Map<String, Any?>>()
         val platforms = mutableListOf<IBridgePlatformType>()
         val contextsAtInvocation = mutableListOf<IBridgeContext?>()
@@ -245,7 +253,11 @@ class DefaultCallHandlerBehaviorTest {
             val outer: String?
         }
 
-        override fun realHandle(params: Map<String, Any?>, callback: IDLBridgeMethod.Callback, type: IBridgePlatformType) {
+        override fun realHandle(
+            params: Map<String, Any?>,
+            callback: IDLBridgeMethod.Callback,
+            type: IBridgePlatformType,
+        ) {
             inputs.add(params)
             platforms.add(type)
             contextsAtInvocation.add(currentContext)

@@ -14,16 +14,23 @@ import com.tiktok.sparkling.method.protocol.entity.BridgeCall
  * continue to depend only on the minimum runtime contract.
  */
 abstract class IBridgeProtocol(
-    open val mContext: BridgeContext
+    open val mContext: BridgeContext,
 ) {
     /**
      * params: JSONObject or JavaOnlyArray
      */
-    abstract fun sendEvent(name: String, params: Any?)
+    abstract fun sendEvent(
+        name: String,
+        params: Any?,
+    )
 
     abstract fun init()
 
     abstract fun createBridgeCall(msg: String): BridgeCall
 
-    open fun sendJSRuntimeEvent(name: String, params: Any?) {}
+    /** Sends an event to a JS background runtime, if supported by this protocol. */
+    open fun sendJSRuntimeEvent(
+        name: String,
+        params: Any?,
+    ) {}
 }

@@ -25,7 +25,6 @@ import java.util.concurrent.ConcurrentHashMap
  * process-wide cache lives here instead, behind the same name this object already answers with.
  */
 object IDLMethodRegistryCacheManager {
-
     private val map = ConcurrentHashMap<String, WeakReference<IDLMethodRegistryCache>>()
 
     @Volatile
@@ -50,8 +49,7 @@ object IDLMethodRegistryCacheManager {
      * The cache to read a method class through: the one [containerID] registered, or the
      * process-wide one when it registered none or the one it registered has been collected.
      */
-    fun provideIDLMethodRegistryCache(containerID: String?): IDLMethodRegistryCache? =
-        findIDLMethodRegistryCache(containerID) ?: processWide()
+    fun provideIDLMethodRegistryCache(containerID: String?): IDLMethodRegistryCache? = findIDLMethodRegistryCache(containerID) ?: processWide()
 
     fun registerIDLMethodRegistryCache(
         containerID: String,

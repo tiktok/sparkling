@@ -324,8 +324,7 @@ open class SparklingBridge internal constructor(
     protected open fun onDefaultCallHandlerReady(handler: DefaultCallHandler) {}
 
     /** Creates the [BusinessCallHandler] for [bindWithBusinessNamespace]. */
-    protected open fun createBusinessCallHandler(namespace: String): BusinessCallHandler =
-        BusinessCallHandler(namespace)
+    protected open fun createBusinessCallHandler(namespace: String): BusinessCallHandler = BusinessCallHandler(namespace)
 
     /** Resolves the call platform used when dispatching close observers in [release]. */
     protected open fun resolveCloseEventPlatform(bridgeContext: BridgeContext): IPlatform =
@@ -336,8 +335,7 @@ open class SparklingBridge internal constructor(
         }
 
     /** Creates the [BridgeCall] dispatched for a close observer. */
-    protected open fun createCloseEventCall(bridgeContext: BridgeContext): BridgeCall =
-        BridgeCall(bridgeContext)
+    protected open fun createCloseEventCall(bridgeContext: BridgeContext): BridgeCall = BridgeCall(bridgeContext)
 
     /** Resolves the URL attached to close observer bridge calls. */
     protected open fun resolveCloseEventUrl(bridgeContext: BridgeContext): String = ""

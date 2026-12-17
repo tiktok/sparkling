@@ -75,17 +75,25 @@ class BusinessCallHandlerExtensionTest {
         val sdkContext = mockk<IBridgeContext>()
         handler.setBridgeContext(sdkContext)
         val context = context(BridgePlatformType.LYNX)
-        val call = BridgeCall(context).apply {
-            bridgeName = "payload"
-            params = JavaOnlyMap().apply {
-                putMap("data", JavaOnlyMap().apply { putString("value", "host") })
+        val call =
+            BridgeCall(context).apply {
+                bridgeName = "payload"
+                params =
+                    JavaOnlyMap().apply {
+                        putMap("data", JavaOnlyMap().apply { putString("value", "host") })
+                    }
+                platform = Platform.Lynx
             }
-            platform = Platform.Lynx
-        }
         var result: Any? = null
-        handler.handle(context, call, object : IBridgeMethodCallback {
-            override fun onBridgeResult(parcel: Any) { result = parcel }
-        })
+        handler.handle(
+            context,
+            call,
+            object : IBridgeMethodCallback {
+                override fun onBridgeResult(parcel: Any) {
+                    result = parcel
+                }
+            },
+        )
 
         assertSame(sdkContext, method.receivedContext)
         assertEquals(mapOf("value" to "host"), method.receivedParams)
@@ -129,13 +137,14 @@ class BusinessCallHandlerExtensionTest {
         val context = context(BridgePlatformType.WEB)
         val executor = Executors.newFixedThreadPool(count)
         try {
-            val futures = (0 until count).map { index ->
-                executor.submit<Pair<IDLBridgeMethod, ConcurrentHashMap<String, IDLBridgeMethod>>> {
-                    start.await(5, TimeUnit.SECONDS)
-                    val method = requireNotNull(handler.getBridge(context, "method.$index"))
-                    method to handler.slot(BridgePlatformType.WEB)
+            val futures =
+                (0 until count).map { index ->
+                    executor.submit<Pair<IDLBridgeMethod, ConcurrentHashMap<String, IDLBridgeMethod>>> {
+                        start.await(5, TimeUnit.SECONDS)
+                        val method = requireNotNull(handler.getBridge(context, "method.$index"))
+                        method to handler.slot(BridgePlatformType.WEB)
+                    }
                 }
-            }
             val results = futures.map { it.get(10, TimeUnit.SECONDS) }
             val retained = handler.slot(BridgePlatformType.WEB)
             assertEquals(count, retained.size)
@@ -162,17 +171,25 @@ class BusinessCallHandlerExtensionTest {
 
     private class HostRegistry : IDLMethodRegistry() {
         var nameLookups = 0
+
         override fun resolveMethodName(clazz: Class<out IDLBridgeMethod>): String {
             nameLookups++
             return "host.method"
         }
     }
 
-    private class HostHandler(namespace: String, registry: IDLMethodRegistry) : BusinessCallHandler(namespace, registry) {
+    private class HostHandler(
+        namespace: String,
+        registry: IDLMethodRegistry,
+    ) : BusinessCallHandler(namespace, registry) {
         var releaseRetainedMethods = false
+
         fun table(): ConcurrentHashMap<IBridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> = methodTable()
+
         fun slot(platform: IBridgePlatformType): ConcurrentHashMap<String, IDLBridgeMethod> = getPlatformTypeCache(platform)
+
         fun unwrap(params: ReadableMap?): ReadableMap? = unWrapperParams(params)
+
         override fun onRelease() {
             if (releaseRetainedMethods) {
                 methodTable().values.forEach { methods -> methods.values.forEach { it.release() } }
@@ -190,12 +207,23 @@ class BusinessCallHandlerExtensionTest {
         @IDLMethodParamModel
         interface Params : IDLMethodBaseParamModel
 
-        override fun setBridgeContext(bridgeContext: IBridgeContext) { receivedContext = bridgeContext }
+        override fun setBridgeContext(bridgeContext: IBridgeContext) {
+            receivedContext = bridgeContext
+        }
+
         override fun setProviderFactory(contextProviderFactory: ContextProviderFactory?) = Unit
-        override fun realHandle(params: Map<String, Any?>, callback: IDLBridgeMethod.Callback, type: IBridgePlatformType) {
+
+        override fun realHandle(
+            params: Map<String, Any?>,
+            callback: IDLBridgeMethod.Callback,
+            type: IBridgePlatformType,
+        ) {
             receivedParams = params
             callback.invoke(mapOf("code" to IDLBridgeMethod.SUCCESS))
         }
-        override fun release() { releaseCalls++ }
+
+        override fun release() {
+            releaseCalls++
+        }
     }
 }

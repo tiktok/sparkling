@@ -14,7 +14,6 @@ package com.tiktok.sparkling.method.registry.core
  * needs neither gets a plain [LocalBridge] and does not have to call anything.
  */
 object SparklingBridgeManager {
-
     const val DEFAULT_NAMESPACE = "DEFAULT"
 
     @Volatile
@@ -35,9 +34,10 @@ object SparklingBridgeManager {
 
     /** The installed holder, or a plain [LocalBridge] created here for a host that installs none. */
     private val localBridge: LocalBridge
-        get() = holder ?: synchronized(this) {
-            holder ?: LocalBridge().also { holder = it }
-        }
+        get() =
+            holder ?: synchronized(this) {
+                holder ?: LocalBridge().also { holder = it }
+            }
 
     /**
      * Installs the holder that every registration and lookup made through this object goes to, and
@@ -48,15 +48,16 @@ object SparklingBridgeManager {
      * something has registered through the fallback, because those registrations would be stranded
      * in a table nobody reads afterwards.
      */
-    fun installHolder(bridge: LocalBridge): Boolean = synchronized(this) {
-        if (holder != null && (holderInstalled || fallbackHasRegistrations)) {
-            false
-        } else {
-            holder = bridge
-            holderInstalled = true
-            true
+    fun installHolder(bridge: LocalBridge): Boolean =
+        synchronized(this) {
+            if (holder != null && (holderInstalled || fallbackHasRegistrations)) {
+                false
+            } else {
+                holder = bridge
+                holderInstalled = true
+                true
+            }
         }
-    }
 
     /** Registers a prebuilt [IDLMethodRegistry] in the process-wide holder. */
     fun registerRegistry(

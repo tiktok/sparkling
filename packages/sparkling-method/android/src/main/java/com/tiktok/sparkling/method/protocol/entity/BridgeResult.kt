@@ -16,8 +16,9 @@ import org.json.JSONObject
  * inspection the minimum runtime needs. A host may extend it, for example to mark results or to
  * convert map payloads its own way.
  */
-open class BridgeResult(val parcel: Any) {
-
+open class BridgeResult(
+    val parcel: Any,
+) {
     override fun toString(): String {
         if (SparklingBridge.isDebugEnv) {
             return toJSONObject().toString()
@@ -27,16 +28,23 @@ open class BridgeResult(val parcel: Any) {
     }
 
     companion object {
-        fun toJsonResult(code: Int, msg: String = "", data: JSONObject? = null): BridgeResult {
-            return BridgeResult(newResultJson(code, msg, data))
-        }
+        /** Creates a [BridgeResult] wrapping a standard JSON response payload. */
+        fun toJsonResult(
+            code: Int,
+            msg: String = "",
+            data: JSONObject? = null,
+        ): BridgeResult = BridgeResult(newResultJson(code, msg, data))
 
         /**
          * Shared with the factories of host subclasses, which have to return their own type and so
          * cannot reuse [toJsonResult]. Keeping the payload shape in one place stops the factories
          * from drifting apart.
          */
-        internal fun newResultJson(code: Int, msg: String, data: JSONObject?): JSONObject {
+        internal fun newResultJson(
+            code: Int,
+            msg: String,
+            data: JSONObject?,
+        ): JSONObject {
             val json = JSONObject()
             json.apply {
                 put("code", code)
@@ -75,13 +83,15 @@ open class BridgeResult(val parcel: Any) {
         }
     }
 
-    open fun toJSONObject(call: BridgeCall?): JSONObject {
-        return if (parcel is JSONObject) {
+    /** Converts this result's raw payload to a [JSONObject] for the given [call]. */
+    open fun toJSONObject(call: BridgeCall?): JSONObject =
+        if (parcel is JSONObject) {
             parcel
         } else if (parcel is Map<*, *>) {
             mapToJSON(parcel as Map<String, Any?>)
         } else if (parcel is JavaOnlyMap) {
             BridgeConverter.revertJavaOnlyMap2JSONObject(parcel)
-        } else JSONObject()
-    }
+        } else {
+            JSONObject()
+        }
 }

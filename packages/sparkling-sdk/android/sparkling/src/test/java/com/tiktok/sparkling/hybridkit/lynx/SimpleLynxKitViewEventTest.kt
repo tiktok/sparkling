@@ -34,10 +34,12 @@ class SimpleLynxKitViewEventTest {
     fun throwingMonitorDoesNotBlockLaterMonitorsOrListEventDispatch() {
         val calls = mutableListOf<String>()
         val bridge = SparklingBridge()
-        bridge.registerMonitor(EventMonitor { _, _ ->
-            calls.add("throwing monitor")
-            throw IllegalStateException("monitor failure")
-        })
+        bridge.registerMonitor(
+            EventMonitor { _, _ ->
+                calls.add("throwing monitor")
+                throw IllegalStateException("monitor failure")
+            },
+        )
         bridge.registerMonitor(EventMonitor { _, _ -> calls.add("following monitor") })
         val view = eventView(bridge)
         var sentName: String? = null
@@ -65,8 +67,10 @@ class SimpleLynxKitViewEventTest {
         // private helper real; only the final native dispatch boundary is stubbed.
         val unsafeClass = Class.forName("sun.misc.Unsafe")
         val unsafe = unsafeClass.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
-        val raw = unsafeClass.getMethod("allocateInstance", Class::class.java)
-            .invoke(unsafe, SimpleLynxKitView::class.java) as SimpleLynxKitView
+        val raw =
+            unsafeClass
+                .getMethod("allocateInstance", Class::class.java)
+                .invoke(unsafe, SimpleLynxKitView::class.java) as SimpleLynxKitView
         raw.hybridContext = HybridContext().apply { this.bridge = bridge }
         return spyk(raw, recordPrivateCalls = true)
     }
@@ -74,7 +78,10 @@ class SimpleLynxKitViewEventTest {
     private class EventMonitor(
         private val onEvent: (String, JSONObject?) -> Unit,
     ) : IBridgeMonitor {
-        override fun onBridgeEvent(eventName: String, data: JSONObject?) = onEvent(eventName, data)
+        override fun onBridgeEvent(
+            eventName: String,
+            data: JSONObject?,
+        ) = onEvent(eventName, data)
 
         override fun onBridgeRejected(entity: MonitorEntity) = Unit
 

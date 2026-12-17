@@ -27,7 +27,9 @@ import org.json.JSONObject
  *
  * A host adds its own call fields, result logging and result markers through the protected hooks.
  */
-open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
+open class RealLynxBridgeDelegate(
+    @Volatile var obj: Any?,
+) {
     private val TAG = "RealLynxBridgeDelegate"
 
     private val bridgeThreadDispatcher: BridgeThreadDispatcher = SparklingBridge.bridgeThreadDispatcher
@@ -66,7 +68,10 @@ open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
             current.dispatcher?.onDispatchBridgeMethod(
                 call,
                 object : IBridgeCallback {
-                    override fun onBridgeResult(result: BridgeResult, receivedCall: BridgeCall?) {
+                    override fun onBridgeResult(
+                        result: BridgeResult,
+                        receivedCall: BridgeCall?,
+                    ) {
                         onLynxBridgeResult(result, receivedCall, current, isInMainThread, callback)
                     }
                 },
@@ -92,11 +97,12 @@ open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
         params?.let {
             call.timestamp = it.getLong("__timestamp", System.currentTimeMillis())
             try {
-                val threadTypeParam = if (it.getMap("data")?.hasKey("threadType") == true) {
-                    it.getMap("data").getString("threadType", "")
-                } else {
-                    it.getString("threadType", "")
-                }
+                val threadTypeParam =
+                    if (it.getMap("data")?.hasKey("threadType") == true) {
+                        it.getMap("data").getString("threadType", "")
+                    } else {
+                        it.getString("threadType", "")
+                    }
                 if (threadTypeParam.isNotEmpty()) {
                     call.bridgeCallThreadType = threadStringToThreadTypeEnum(threadTypeParam)
                 }
@@ -104,9 +110,10 @@ open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
                 onThreadTypeParseFailed(call, e)
             }
             if (call.bridgeCallThreadType == null) {
-                val threadConfig = context.sparklingBridge
-                    ?.getBridgeSDKContext()
-                    ?.getObject(BridgeCallThreadTypeConfig::class.java)
+                val threadConfig =
+                    context.sparklingBridge
+                        ?.getBridgeSDKContext()
+                        ?.getObject(BridgeCallThreadTypeConfig::class.java)
                 call.bridgeCallThreadType = threadConfig?.getBridgeCallThreadType(call.bridgeName, call)
             }
         }
@@ -115,7 +122,10 @@ open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
     }
 
     /** Called when the thread type in [BridgeCall.params] cannot be read; the call keeps the default thread. */
-    protected open fun onThreadTypeParseFailed(call: BridgeCall, e: Exception) {}
+    protected open fun onThreadTypeParseFailed(
+        call: BridgeCall,
+        e: Exception,
+    ) {}
 
     /** Hosts that extend [BridgeCall] override this to allocate their subclass. */
     protected open fun newBridgeCall(context: BridgeContext): BridgeCall = BridgeCall(context)
@@ -128,17 +138,19 @@ open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
     ) {}
 
     /** Result returned once the container's handler is released. Hosts may return a subclass. */
-    protected open fun createReleasedResult(): BridgeResult {
-        return BridgeResult.toJsonResult(
+    protected open fun createReleasedResult(): BridgeResult =
+        BridgeResult.toJsonResult(
             IDLBridgeMethod.BRIDGE_HAS_BEEN_RELEASED,
             "Bridge is released, please check it with container's owner.",
         )
-    }
 
     protected open fun shouldLogBridgeResult(): Boolean = true
 
     /** Host extras written onto the Lynx result map, such as a token-check flag. */
-    protected open fun decorateResultMap(map: JavaOnlyMap, call: BridgeCall?) {}
+    protected open fun decorateResultMap(
+        map: JavaOnlyMap,
+        call: BridgeCall?,
+    ) {}
 
     protected open fun onLynxBridgeResult(
         result: BridgeResult,
@@ -154,15 +166,16 @@ open class RealLynxBridgeDelegate(@Volatile var obj: Any?) {
             context.bridgeLifeClientImp.onBridgeCallbackCallStart(result, call, context)
         }
         try {
-            val map = if (result.parcel is JavaOnlyMap) {
-                result.parcel
-            } else if (result.parcel is JSONObject) {
-                BridgeConverter.convertJSONObject2JavaOnlyMap(result.parcel)
-            } else if (result.parcel is Map<*, *>) {
-                JavaOnlyMap.from(result.parcel)
-            } else {
-                JavaOnlyMap()
-            }
+            val map =
+                if (result.parcel is JavaOnlyMap) {
+                    result.parcel
+                } else if (result.parcel is JSONObject) {
+                    BridgeConverter.convertJSONObject2JavaOnlyMap(result.parcel)
+                } else if (result.parcel is Map<*, *>) {
+                    JavaOnlyMap.from(result.parcel)
+                } else {
+                    JavaOnlyMap()
+                }
             decorateResultMap(map, call)
             call?.apply {
                 lynxCallbackMap = map

@@ -61,7 +61,10 @@ class SparklingDebugToolProviderImpl :
 
     override fun onBridgeRejected(entity: MonitorEntity) = Unit
 
-    override fun onBridgeEvent(eventName: String, data: JSONObject?) {
+    override fun onBridgeEvent(
+        eventName: String,
+        data: JSONObject?,
+    ) {
         val now = System.currentTimeMillis()
         MethodInvocationStore.add(
             MethodInvocation(
@@ -69,9 +72,10 @@ class SparklingDebugToolProviderImpl :
                 namespace = "native-to-js",
                 platform = MethodInvocation.PLATFORM_LYNX,
                 params = MethodInvocation.formatPayload(data),
-                result = MethodInvocation.formatPayload(
-                    mapOf("status" to "sent", "direction" to "Native -> JS"),
-                ),
+                result =
+                    MethodInvocation.formatPayload(
+                        mapOf("status" to "sent", "direction" to "Native -> JS"),
+                    ),
                 code = 1,
                 success = true,
                 startTimeMs = now,

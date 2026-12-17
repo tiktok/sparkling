@@ -11,8 +11,8 @@ import org.json.JSONObject
  * Serializes the raw payload carried by a [PiperData] into its JSON string form,
  * falling back to an empty string for payload types that cannot be represented.
  */
-internal fun PiperData.stringify(): String {
-    return when (this.dataType) {
+internal fun PiperData.stringify(): String =
+    when (this.dataType) {
         PiperData.DataType.String.ordinal -> {
             this.rawData as? String
         }
@@ -26,9 +26,10 @@ internal fun PiperData.stringify(): String {
             }
         }
 
-        else -> null
+        else -> {
+            null
+        }
     } ?: ""
-}
 
 /**
  * Reports whether the map holds a [PiperData] value at any nesting depth.
