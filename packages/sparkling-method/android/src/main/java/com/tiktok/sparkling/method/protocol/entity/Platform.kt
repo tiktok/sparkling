@@ -19,7 +19,7 @@ interface IPlatform {
 }
 
 /**
- * Front ends the minimum runtime can serve.
+ * Front ends the minimum runtime can serve. Each entry is the name a call reports for its caller.
  */
 enum class Platform : IPlatform {
     Lynx,
