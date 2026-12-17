@@ -13,10 +13,9 @@ import kotlin.reflect.KClass
  * annotations on the model class when the cache has no entry.
  *
  * It is the one place a processor touches annotations, because a host can carry method classes
- * annotated with its own set. TikTok does: its prebuilt method classes name
- * `com.bytedance.sdk.xbridge.registry.core.annotation` in their bytecode, so TikTok supplies its own
- * reader and keeps the processors themselves shared. [DefaultIDLParamModelReader] reads the
- * annotations of this package.
+ * annotated with its own set. When prebuilt host method classes use a legacy annotation package
+ * in their bytecode, the host can supply its own reader and keep the processors themselves
+ * shared. [DefaultIDLParamModelReader] reads the annotations of this package.
  */
 interface IDLParamModelReader {
 

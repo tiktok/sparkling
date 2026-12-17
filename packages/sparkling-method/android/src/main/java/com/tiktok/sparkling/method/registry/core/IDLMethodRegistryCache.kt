@@ -22,9 +22,9 @@ import kotlin.reflect.KClass
  * shape of its param and result models.
  *
  * Every read of an annotation goes through a protected seam, because a host can carry method
- * classes annotated with its own annotation set. TikTok does: its prebuilt method classes name
- * `com.bytedance.sdk.xbridge.registry.core.annotation` in their bytecode, so those classes are
- * invisible to the annotations this class reads, and the TikTok subclass reads both.
+ * classes annotated with its own annotation set. When prebuilt host method classes use a legacy
+ * annotation package in their bytecode, they are invisible to the annotations this class reads,
+ * so a host subclass can override these seams to read both.
  */
 open class IDLMethodRegistryCache {
 
