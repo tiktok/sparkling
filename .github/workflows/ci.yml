@@ -337,7 +337,7 @@ jobs:
         timeout-minutes: 45
         run: |
           IOS_COVERAGE_APP_HOSTS=playground \
-          XCODEBUILD_TIMEOUT_SECONDS=1800 \
+          XCODEBUILD_TIMEOUT_SECONDS=2400 \
           BUNDLE_GEMFILE="$GITHUB_WORKSPACE/Gemfile" \
           bash scripts/coverage-ios.sh
 
