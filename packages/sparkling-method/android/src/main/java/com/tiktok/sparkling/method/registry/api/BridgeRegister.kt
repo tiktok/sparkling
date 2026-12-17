@@ -7,7 +7,7 @@ package com.tiktok.sparkling.method.registry.api
 /**
  * Host hook for registering IDL methods with the minimum runtime.
  *
- * The host overrides [tryToRegister] and binds the instance on the bridge companion.
+ * The host overrides [tryToRegister] and binds the instance on the bridge companion. Registration runs once per bridge.
  */
 open class BridgeRegister {
     /** Registers IDL methods. Empty until the host provides an implementation. */
