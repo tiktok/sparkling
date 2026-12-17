@@ -9,26 +9,36 @@ import com.tiktok.sparkling.method.protocol.BridgeContext
 import com.tiktok.sparkling.method.protocol.entity.BridgeCall
 import com.tiktok.sparkling.method.protocol.interfaces.IBridgeHandler
 import com.tiktok.sparkling.method.protocol.interfaces.IBridgeMethodCallback
+import com.tiktok.sparkling.method.registry.api.util.BridgeMethodCallbackHelper
+import com.tiktok.sparkling.method.registry.core.BridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IBridgeContext
+import com.tiktok.sparkling.method.registry.core.IBridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IDLBridgeMethod
 import com.tiktok.sparkling.method.registry.core.IDLMethodProvider
 import com.tiktok.sparkling.method.registry.core.IDLMethodRegistry
-import com.tiktok.sparkling.method.registry.core.BridgePlatformType
-import com.tiktok.sparkling.method.registry.api.util.BridgeMethodCallbackHelper
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
 /**
+ * Handles the calls of one business namespace through a [registry] that host subclasses can
+ * supply; each lookup builds a fresh method instance and retains the latest until release.
  */
-class BusinessCallHandler(
+open class BusinessCallHandler protected constructor(
     val nameSpace: String,
+    private val registry: IDLMethodRegistry,
 ) : IBridgeHandler {
     private var context: IBridgeContext? = null
-    private var registry =
-        IDLMethodRegistry(inferMethodNameFromInstance = true).apply { namespace = nameSpace }
-    private var pool: ConcurrentHashMap<BridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> = ConcurrentHashMap()
+    private val pool: ConcurrentHashMap<IBridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> = ConcurrentHashMap()
     private var isRelease = false
 
+    /** Creates the default registry, including method-name inference from instances. */
+    constructor(nameSpace: String) : this(nameSpace, IDLMethodRegistry(inferMethodNameFromInstance = true))
+
+    init {
+        registry.namespace = nameSpace
+    }
+
+    /** Dispatches a fresh method instance through the matching parameter processor. */
     override fun handle(
         bridgeContext: BridgeContext,
         call: BridgeCall,
@@ -39,8 +49,8 @@ class BusinessCallHandler(
         context?.let {
             bridge.setBridgeContext(it)
         }
-        val params = call.params
-        when (params) {
+
+        when (val params = call.params) {
             is JSONObject -> {
                 JsonProcessor(bridge, params, call.platform)
             }
@@ -55,22 +65,25 @@ class BusinessCallHandler(
         }.handle(callback)
     }
 
+    /** Registers a method class in this handler's registry. */
     fun registerMethod(
         clazz: Class<out IDLBridgeMethod>,
-        scope: BridgePlatformType = BridgePlatformType.ALL,
+        scope: IBridgePlatformType = BridgePlatformType.ALL,
     ) {
         registry.registerMethod(clazz, scope)
     }
 
+    /** Registers a factory in this handler's registry. */
     fun registerMethod(
         name: String,
-        scope: BridgePlatformType = BridgePlatformType.ALL,
+        scope: IBridgePlatformType = BridgePlatformType.ALL,
         clazz: Class<out IDLBridgeMethod>? = null,
         factory: () -> IDLBridgeMethod,
     ) {
         registry.registerMethodProvider(name, IDLMethodProvider { factory() }, scope, clazz)
     }
 
+    /** Creates a fresh instance and retains it as the latest for this platform and name. */
     fun getBridge(
         bridgeContext: BridgeContext,
         bridgeName: String,
@@ -82,31 +95,34 @@ class BusinessCallHandler(
         return newInstance
     }
 
+    /** Whether the registry contains this method on the requested platform. */
     fun isMethodExists(
         name: String,
-        platformType: BridgePlatformType = BridgePlatformType.ALL,
+        platformType: IBridgePlatformType = BridgePlatformType.ALL,
     ): Boolean = registry.isMethodExists(name, platformType)
 
+    /** Supplies the SDK context to subsequently handled methods. */
     fun setBridgeContext(bridgeContext: IBridgeContext) {
         context = bridgeContext
     }
 
-    private fun getPlatformTypeCache(platformType: BridgePlatformType): ConcurrentHashMap<String, IDLBridgeMethod> {
-        val concurrentHashMap = pool[platformType]
-        return if (concurrentHashMap == null) {
-            pool[platformType] = ConcurrentHashMap()
-            pool[platformType]!!
-        } else {
-            concurrentHashMap
-        }
-    }
+    /** Every instance built so far, for a subclass that has to visit them before they are dropped. */
+    protected fun methodTable(): ConcurrentHashMap<IBridgePlatformType, ConcurrentHashMap<String, IDLBridgeMethod>> = pool
 
-    private fun unWrapperParams(params: ReadableMap?): ReadableMap? = params?.getMap("data") ?: params
+    /** Returns the platform's live table, creating it on first use. */
+    protected fun getPlatformTypeCache(
+        platformType: IBridgePlatformType,
+    ): ConcurrentHashMap<String, IDLBridgeMethod> = pool.getOrPut(platformType) { ConcurrentHashMap() }
 
+    /** Shares the existing data-wrapper extraction with host handler subclasses. */
+    protected fun unWrapperParams(params: ReadableMap?): ReadableMap? = params?.getMap("data") ?: params
+
+    /** Drops retained instances without releasing methods or clearing registrations. */
     override fun onRelease() {
         pool.clear()
         isRelease = true
     }
 
+    /** Whether this handler has cleared its instance table through onRelease. */
     override fun isReleased(): Boolean = isRelease
 }

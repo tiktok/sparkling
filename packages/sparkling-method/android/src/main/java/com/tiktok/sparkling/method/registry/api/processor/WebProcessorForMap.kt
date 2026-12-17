@@ -4,23 +4,41 @@
 
 package com.tiktok.sparkling.method.registry.api.processor
 
-import com.tiktok.sparkling.method.registry.api.Utils
-import com.tiktok.sparkling.method.registry.api.map
 import com.tiktok.sparkling.method.registry.core.IDLAnnotationData
 import com.tiktok.sparkling.method.registry.core.IDLAnnotationModel
 import com.tiktok.sparkling.method.registry.core.IDLParamField
 import com.tiktok.sparkling.method.registry.core.annotation.DefaultType
+import com.tiktok.sparkling.method.registry.api.Utils
+import com.tiktok.sparkling.method.registry.api.util.map
 import com.tiktok.sparkling.method.registry.core.exception.IllegalInputParamException
 import com.tiktok.sparkling.method.registry.core.model.idl.IDLMethodBaseModel
 import org.json.JSONArray
 import org.json.JSONObject
 import java.lang.reflect.Proxy
+import kotlin.reflect.KClass
 
 /**
+ * @author txr
  * @since 2021/10/13
  * @desc
+ *
+ * Binds a Web JSON object through what the annotation cache holds for a method.
+ *
+ * Deviation from open source: a class rather than an object, so that each
+ * [WebPlatformDataProcessor] passes in its own rules instead of a host replacing global ones.
+ *
+ * @param isDefaultNestedType whether a field's nested type is the "no nested model" sentinel.
+ * @param jsonToList turns a [JSONArray] that is not a list of nested models into a plain list.
+ * @param jsonToMap turns a [JSONObject] that is not a nested model into a plain map.
  */
-object WebProcessorForMap {
+class WebProcessorForMap(
+    private val isDefaultNestedType: (KClass<out IDLMethodBaseModel>) -> Boolean = {
+        it == IDLMethodBaseModel.Default::class
+    },
+    private val jsonToList: (JSONArray) -> List<Any?> = Utils::jsonToList,
+    private val jsonToMap: (JSONObject) -> Map<String, Any?> = Utils::jsonToMap,
+) {
+    /** Validates and converts raw Web JSON parameters into a bridge parameter map. */
     fun getJavaOnlyMapParams(
         params: JSONObject,
         clazz: IDLAnnotationData,
@@ -72,16 +90,20 @@ object WebProcessorForMap {
                 proxyValue(annotation?.nestedClassType?.java, value as JSONObject, data)
             } else if (isNestListClass(value, annotation)) {
                 (value as JSONArray).map {
-                    proxyValue(annotation?.nestedClassType?.java, it as JSONObject, data)
+                    if (it is JSONObject) {
+                        proxyValue(annotation?.nestedClassType?.java, it as JSONObject, data)
+                    } else {
+                        value
+                    }
                 }
             } else {
                 when (value) {
                     is JSONArray -> {
-                        Utils.jsonToList(value)
+                        jsonToList(value)
                     }
 
                     is JSONObject -> {
-                        Utils.jsonToMap(value)
+                        jsonToMap(value)
                     }
 
                     JSONObject.NULL -> {
@@ -100,7 +122,9 @@ object WebProcessorForMap {
         classMap: IDLAnnotationModel,
         params: JSONObject,
     ) {
-        // Check value.
+        /*
+         * check value
+         */
         classMap.stringModel.forEach {
             val field = it.key
             val method = it.value
@@ -196,18 +220,20 @@ object WebProcessorForMap {
     private fun isNestClass(
         value: Any?,
         annotation: IDLParamField?,
-    ) = value is JSONObject && annotation?.nestedClassType != IDLMethodBaseModel.Default::class
+    ) = value is JSONObject && annotation?.nestedClassType?.let { !isDefaultNestedType(it) } ?: true
 
     private fun isNestListClass(
         value: Any?,
         annotation: IDLParamField?,
-    ) = value is JSONArray && annotation?.nestedClassType != IDLMethodBaseModel.Default::class
+    ) = value is JSONArray && annotation?.nestedClassType?.let { !isDefaultNestedType(it) } ?: true
 
     private fun preCheck(
         classMap: IDLAnnotationModel?,
         map: JSONObject,
     ): IDLAnnotationModel? {
-        // Init default value.
+        /*
+         * init default value
+         */
         if (classMap == null) return null
         classMap.stringModel.filter { (map.opt(it.key) == null || map.opt(it.key) == JSONObject.NULL) && it.value.defaultValue.type != DefaultType.NONE }.forEach {
             val idlParamField = it.value
@@ -249,16 +275,18 @@ object WebProcessorForMap {
         return JSONObject(
             stringModel.mapValues {
                 val value = map.opt(it.value.keyPath)
-                // Init default value.
+                /*
+                 * init default value
+                 */
                 if ((value == null || value == JSONObject.NULL) && it.value.defaultValue.type != DefaultType.NONE) {
                     val defaultValue = parseStringByReturnType(it.value.returnType, it.value)
                     map.put(it.value.keyPath, defaultValue)
                 }
 
-                if (it.value.nestedClassType != IDLMethodBaseModel.Default::class && value is JSONObject) {
-                    getMapWithDefault(value, data.models[it.value.nestedClassType.java]!!, data)
-                } else if (it.value.nestedClassType != IDLMethodBaseModel.Default::class && value is JSONArray) {
-                    value.map { v -> getMapWithDefault(v as JSONObject, data.models[it.value.nestedClassType.java]!!, data) }
+                if (!isDefaultNestedType(it.value.nestedClassType) && value is JSONObject) {
+                    getMapWithDefault(value, data.models[it.value.nestedClassType.java], data)
+                } else if (!isDefaultNestedType(it.value.nestedClassType) && value is JSONArray) {
+                    value.map { v -> getMapWithDefault(v as JSONObject, data.models[it.value.nestedClassType.java], data) }
                 } else {
                     map.opt(it.value.keyPath)
                 }

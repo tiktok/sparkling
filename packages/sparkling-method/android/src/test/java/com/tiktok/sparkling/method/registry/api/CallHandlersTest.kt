@@ -3,14 +3,20 @@
 // LICENSE file in the root directory of this source tree.
 package com.tiktok.sparkling.method.registry.api
 
+import com.tiktok.sparkling.method.protocol.entity.Platform
 import com.lynx.react.bridge.JavaOnlyMap
+import com.lynx.react.bridge.ReadableMap
 import com.tiktok.sparkling.method.protocol.BridgeContext
 import com.tiktok.sparkling.method.protocol.entity.BridgeCall
 import com.tiktok.sparkling.method.protocol.interfaces.IBridgeMethodCallback
 import com.tiktok.sparkling.method.registry.core.BridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IBridgeContext
+import com.tiktok.sparkling.method.registry.core.IBridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IDLBridgeMethod
+import com.tiktok.sparkling.method.registry.core.annotation.IDLMethodParamField
+import com.tiktok.sparkling.method.registry.core.annotation.IDLMethodParamModel
 import com.tiktok.sparkling.method.registry.core.model.context.ContextProviderFactory
+import com.tiktok.sparkling.method.registry.core.model.idl.IDLMethodBaseParamModel
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,13 +34,20 @@ import org.robolectric.annotation.Config
  */
 class CallHandlersStubCompatibleBridge : IDLBridgeMethod {
     override val name: String = "stub.compatible.bridge"
-    override val compatibility: IDLBridgeMethod.Compatibility =
-        IDLBridgeMethod.Compatibility.Compatible
+
+    @IDLMethodParamModel
+    interface Params : IDLMethodBaseParamModel {
+        @get:IDLMethodParamField(keyPath = "k")
+        val k: String?
+
+        @get:IDLMethodParamField(keyPath = "kind")
+        val kind: String?
+    }
 
     override fun realHandle(
         params: Map<String, Any?>,
         callback: IDLBridgeMethod.Callback,
-        type: BridgePlatformType,
+        type: IBridgePlatformType,
     ) {
         callback.invoke(
             mapOf(
@@ -60,7 +73,7 @@ class CallHandlersTest {
         }
     }
 
-    private fun newBridgeContext(platform: BridgePlatformType = BridgePlatformType.ALL): BridgeContext = BridgeContext().apply { this.platform = platform }
+    private fun newBridgeContext(platform: BridgePlatformType = BridgePlatformType.ALL): BridgeContext = BridgeContext().apply { this.platformType = platform }
 
     @Test
     fun defaultCallHandlerLifecycleAndRegistration() {
@@ -90,7 +103,7 @@ class CallHandlersTest {
             BridgeCall(BridgeContext()).apply {
                 bridgeName = "missing.bridge"
                 params = JSONObject()
-                platform = BridgeCall.PlatForm.Web
+                platform = Platform.Web
             }
 
         handler.handle(newBridgeContext(BridgePlatformType.WEB), call, callback)
@@ -113,17 +126,15 @@ class CallHandlersTest {
             BridgeCall(ctx).apply {
                 bridgeName = "stub.compatible.bridge"
                 params = JSONObject().put("k", "v")
-                platform = BridgeCall.PlatForm.Web
+                platform = Platform.Web
             }
 
         handler.handle(ctx, call, callback)
 
-        @Suppress("UNCHECKED_CAST")
-        val result = callback.lastResult as Map<String, Any?>
-        assertEquals(IDLBridgeMethod.SUCCESS, result[IDLBridgeMethod.PARAM_CODE])
-        @Suppress("UNCHECKED_CAST")
-        val echoed = result["echo"] as Map<String, Any?>
-        assertEquals("v", echoed["k"])
+        val result = callback.lastResult as JSONObject
+        assertEquals(IDLBridgeMethod.SUCCESS, result.getInt(IDLBridgeMethod.PARAM_CODE))
+        val echoed = result.getJSONObject("echo")
+        assertEquals("v", echoed.getString("k"))
     }
 
     @Test
@@ -142,14 +153,13 @@ class CallHandlersTest {
             BridgeCall(ctx).apply {
                 bridgeName = "stub.compatible.bridge"
                 this.params = params
-                platform = BridgeCall.PlatForm.Lynx
+                platform = Platform.Lynx
             }
 
         handler.handle(ctx, call, callback)
 
-        @Suppress("UNCHECKED_CAST")
-        val result = callback.lastResult as Map<String, Any?>
-        assertEquals(IDLBridgeMethod.SUCCESS, result[IDLBridgeMethod.PARAM_CODE])
+        val result = callback.lastResult as ReadableMap
+        assertEquals(IDLBridgeMethod.SUCCESS, result.getInt(IDLBridgeMethod.PARAM_CODE))
     }
 
     @Test
@@ -166,14 +176,12 @@ class CallHandlersTest {
             BridgeCall(ctx).apply {
                 bridgeName = "stub.compatible.bridge"
                 this.params = "ignored"
-                platform = BridgeCall.PlatForm.Other
+                platform = Platform.Other
             }
 
         handler.handle(ctx, call, callback)
 
-        @Suppress("UNCHECKED_CAST")
-        val result = callback.lastResult as Map<String, Any?>
-        assertEquals(IDLBridgeMethod.SUCCESS, result[IDLBridgeMethod.PARAM_CODE])
+        assertNull(callback.lastResult)
     }
 
     @Test
@@ -207,7 +215,7 @@ class CallHandlersTest {
             BridgeCall(ctx).apply {
                 bridgeName = "missing.bridge"
                 params = JSONObject()
-                platform = BridgeCall.PlatForm.Web
+                platform = Platform.Web
             }
 
         handler.handle(ctx, call, callback)
@@ -226,7 +234,7 @@ class CallHandlersTest {
             BridgeCall(ctx).apply {
                 bridgeName = "stub.compatible.bridge"
                 this.params = 42
-                platform = BridgeCall.PlatForm.Other
+                platform = Platform.Other
             }
 
         handler.handle(ctx, call, callback)

@@ -1,17 +1,21 @@
 // Copyright (c) 2022 TikTok Pte. Ltd.
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
+
 package com.tiktok.sparkling.method.protocol.impl.lynx
 
+import com.lynx.react.bridge.JavaOnlyArray
 import com.tiktok.sparkling.method.protocol.BridgeContext
+import com.tiktok.sparkling.method.protocol.entity.BridgeCall
 import com.tiktok.sparkling.method.protocol.interfaces.IBridgeProtocol
 import com.tiktok.sparkling.method.protocol.utils.BridgeConverter
-import com.lynx.react.bridge.JavaOnlyArray
-import com.tiktok.sparkling.method.protocol.entity.BridgeCall
 import org.json.JSONObject
 
-class LynxBridgeProtocol(
-    val context: BridgeContext,
+/**
+ * Sends JSB events to a Lynx view or a Lynx background runtime as global events.
+ */
+open class LynxBridgeProtocol(
+    private val context: BridgeContext,
 ) : IBridgeProtocol(context) {
     override fun sendEvent(
         name: String,

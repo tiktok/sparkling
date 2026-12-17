@@ -1,9 +1,10 @@
 // Copyright (c) 2022 TikTok Pte. Ltd.
 // Licensed under the Apache License Version 2.0 that can be found in the
 // LICENSE file in the root directory of this source tree.
+
 package com.tiktok.sparkling.method.registry.api.util
 
-import com.tiktok.sparkling.method.registry.api.stringify
+import com.tiktok.sparkling.method.protocol.utils.LogUtils
 import com.lynx.jsbridge.Arguments
 import com.lynx.react.bridge.Dynamic
 import com.lynx.react.bridge.JavaOnlyArray
@@ -14,14 +15,33 @@ import com.lynx.react.bridge.ReadableMap
 import com.lynx.react.bridge.ReadableType
 import com.lynx.react.bridge.WritableArray
 import com.lynx.react.bridge.WritableMap
+import com.tiktok.sparkling.method.registry.api.stringify
 import com.tiktok.sparkling.method.registry.core.XReadableArray
 import com.tiktok.sparkling.method.registry.core.XReadableMap
 import com.tiktok.sparkling.method.registry.core.XReadableType
 import org.json.JSONArray
 import org.json.JSONObject
 
+/**
+ * The conversion [IConvertUtils] describes.
+ *
+ * An `object` rather than something a host subclasses: the two switches above are all that ever
+ * varied between hosts, and a host that resolves this through a service framework registers a
+ * wrapper delegating here rather than a subclass.
+ */
 object DataConvertUtils : IConvertUtils {
+    /**
+     * Whether a `Long` keeps its type instead of widening to `Double`.
+     *
+     * A property rather than a read of some setting, because this is the shared layer and the
+     * host decides. A host can install its own value at startup; left alone it stays off, which is
+     * what the conversion did before either switch existed.
+     */
+    @Volatile
     var disableLongToDouble = false
+
+    /** Whether a `Long` input keeps its type instead of collapsing to `Int` or `Double`. */
+    @Volatile
     var newInputTypeChange = false
 
     override fun toStringOrJson(data: Any?): String {
@@ -610,7 +630,11 @@ object DataConvertUtils : IConvertUtils {
                 }
 
                 else -> {
-                    array.pushString(value.toString())
+                    try {
+                        array.pushString(value.toString())
+                    } catch (e: Exception) {
+                        LogUtils.e(TAG, "convertArrayToWritableArray:$e.message")
+                    }
                 }
             }
         }

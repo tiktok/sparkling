@@ -19,8 +19,10 @@ fun <T : IDLMethodBaseModel> Class<T>.createXModel(): T = IDLMethodResultModelAr
 )
 fun <T : IDLMethodBaseModel> KClass<T>.createXModel(): T = IDLMethodResultModelArguments.createModel(this.java)
 
+/** Creates an IDL model proxy instance for this class scoped to [containerID]. */
 fun <T : IDLMethodBaseModel> Class<T>.createXModel(containerID: String?): T = IDLMethodResultModelArguments.createModel(this, containerID)
 
+/** Creates an IDL model proxy instance for this Kotlin class scoped to [containerID]. */
 fun <T : IDLMethodBaseModel> KClass<T>.createXModel(containerID: String?): T = IDLMethodResultModelArguments.createModel(this.java, containerID)
 
 /**

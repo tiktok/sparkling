@@ -258,6 +258,7 @@ interface XKeyIterator {
     fun nextKey(): String
 }
 
+/** Value types supported by [XReadableMap], [XReadableArray], and [XDynamic]. */
 enum class XReadableType {
     Null,
     Boolean,
