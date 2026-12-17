@@ -4,20 +4,29 @@ tags:
   - media
   - playground
 ---
-- launchApp
-- extendedWaitUntil:
-    visible: "Open Page"
-    timeout: 30000
-- scrollUntilVisible:
-    element: "Download & Save"
-    direction: DOWN
-    speed: 65
-    timeout: 60000
-    visibilityPercentage: 80
-- tapOn: "Download & Save"
-- extendedWaitUntil:
-    visible: "Download a File"
-    timeout: 20000
+# "Download & Save" is the last entry on the home page. On iOS the fling can
+# overshoot it so scrollUntilVisible times out (seen once on CI while the same
+# flow passed on re-run), so scroll slower and retry the navigation from a
+# fresh launch.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Open Page"
+          timeout: 30000
+      - scrollUntilVisible:
+          element: "Download & Save"
+          direction: DOWN
+          speed: 40
+          timeout: 60000
+          visibilityPercentage: 50
+          centerElement: true
+      - tapOn: "Download & Save"
+      - extendedWaitUntil:
+          visible: "Download a File"
+          timeout: 20000
 - tapOn: "https://picsum.photos/200"
 - inputText: "${DOWNLOAD_TEST_URL}"
 - runFlow:
