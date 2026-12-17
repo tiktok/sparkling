@@ -346,6 +346,13 @@ main() {
     update_ios_versions
     update_template_dependencies
     update_android_sdk_fallback_versions
+    if [ -f "$PROJECT_ROOT/packages/sparkling-sdk/harmony/runtime/oh-package.json5" ]; then
+        if [ "$DRY_RUN" = true ]; then
+            node "$SCRIPT_DIR/sync-harmony-version.mjs" --version "$VERSION" --dry-run
+        else
+            node "$SCRIPT_DIR/sync-harmony-version.mjs" --version "$VERSION"
+        fi
+    fi
     show_android_info
 
     print_info ""

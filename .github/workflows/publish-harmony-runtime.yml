@@ -1,0 +1,60 @@
+name: HarmonyOS runtime package
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the built HAR to OHPM
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    # The runner must have a licensed DevEco Studio installation and SDK API 26+.
+    runs-on: [self-hosted, Windows, harmonyos]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.2'
+      - name: Install test dependencies
+        shell: pwsh
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --filter sparkling
+      - name: Test runtime behavior
+        run: pnpm test:harmony-runtime
+      - name: Build versioned HAR
+        run: pnpm build:harmony-runtime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harmonyos-runtime
+          path: .e2e-artifacts/harmony/*.har
+      - name: Publish to OHPM
+        if: inputs.publish
+        shell: pwsh
+        env:
+          OHPM_PUBLISH_ID: ${{ secrets.OHPM_PUBLISH_ID }}
+          OHPM_PRIVATE_KEY: ${{ secrets.OHPM_PRIVATE_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:OHPM_PUBLISH_ID -or -not $env:OHPM_PRIVATE_KEY) { throw 'Configure the OHPM publishing credentials first.' }
+          $tools = Join-Path (Split-Path $env:DEVECO_SDK_HOME -Parent) 'tools'
+          $node = Join-Path $tools 'node/node.exe'
+          $ohpm = Join-Path $tools 'ohpm/bin/pm-cli.js'
+          $publishKeyPath = Join-Path $env:RUNNER_TEMP 'sparkling-ohpm-publish.key'
+          try {
+            [IO.File]::WriteAllText($publishKeyPath, $env:OHPM_PRIVATE_KEY, [Text.UTF8Encoding]::new($false))
+            $har = Get-ChildItem -LiteralPath '.e2e-artifacts/harmony' -Filter '*.har'
+            if (@($har).Count -ne 1) { throw 'Expected exactly one runtime HAR.' }
+            $version = (Get-Content -Raw 'packages/sparkling-sdk/harmony/runtime/oh-package.json5' | ConvertFrom-Json).version
+            $tag = if ($version.Contains('-')) { 'rc' } else { 'latest' }
+            & $node $ohpm publish $har.FullName --tag $tag --publish_id $env:OHPM_PUBLISH_ID --key_path $publishKeyPath --disallow_nested_package --ensure_dependency_include
+            if ($LASTEXITCODE -ne 0) { throw 'OHPM publish failed.' }
+          } finally {
+            Remove-Item -LiteralPath $publishKeyPath -Force -ErrorAction SilentlyContinue
+          }

@@ -41,6 +41,13 @@ describe('init command', () => {
     }));
   });
 
+  it('forwards an explicit platform selection', async () => {
+    await init(['my-app', '--platforms', 'android,ios,harmony', '--yes']);
+    expect(mockedCreateSparklingApp).toHaveBeenCalledWith(expect.objectContaining({
+      flags: expect.objectContaining({ platforms: 'android,ios,harmony', yes: true }),
+    }));
+  });
+
   it('rejects deprecated language flags', async () => {
     await expect(init(['my-app', '--js'])).rejects.toMatchObject({
       message: expect.stringContaining('unknown option'),

@@ -7,7 +7,7 @@ declare module '@lynx-js/types' {
    * Global properties injected by the Sparkling native SDK into every Lynx
    * container. Access these at runtime via `lynx.__globalProps`.
    *
-   * The native layer (iOS / Android) populates these values before the Lynx
+   * The set of available fields depends on the host platform. The native layer populates initial values before the Lynx
    * bundle starts executing. Some fields are **stable** (set once on app
    * launch) and some are **unstable** (may change per container or over time).
    *
@@ -16,10 +16,10 @@ declare module '@lynx-js/types' {
   interface GlobalProps {
     // ── Device / Screen ────────────────────────────────────────────────
 
-    /** Screen width in logical points (dp on Android, pt on iOS). */
+    /** Screen width in logical points (dp on Android, pt on iOS, vp on HarmonyOS). */
     screenWidth: number;
 
-    /** Screen height in logical points (dp on Android, pt on iOS). */
+    /** Screen height in logical points (dp on Android, pt on iOS, vp on HarmonyOS). */
     screenHeight: number;
 
     /** Height of the system status bar in logical points. */
@@ -27,34 +27,34 @@ declare module '@lynx-js/types' {
 
     /**
      * Height of the system navigation bar in logical points.
-     * @platform Android
+     * @platform Android, HarmonyOS
      */
     navigationBarHeight: number;
 
     /**
      * Height of the top safe-area inset in logical points.
      * Equivalent to `safeAreaInsets.top` on iOS.
-     * @platform iOS
+     * @platform iOS, HarmonyOS
      */
     topHeight: number;
 
     /**
      * Height of the bottom safe-area inset in logical points.
      * Equivalent to `safeAreaInsets.bottom` on iOS.
-     * @platform iOS
+     * @platform iOS, HarmonyOS
      */
     bottomHeight: number;
 
     /**
      * Safe-area height. On iOS this equals `safeAreaInsets.top`;
-     * on Android it is derived from screen metrics.
+     * on Android it is derived from screen metrics. HarmonyOS reports the top inset that overlaps the Lynx viewport.
      */
     safeAreaHeight: number;
 
     /**
      * Available content height, excluding top and bottom safe areas.
-     * Computed as `screenHeight - topHeight - bottomHeight`.
-     * @platform iOS
+     * On iOS this is `screenHeight - topHeight - bottomHeight`. HarmonyOS subtracts the remaining insets from the Lynx viewport height.
+     * @platform iOS, HarmonyOS
      */
     contentHeight: number;
 
@@ -70,6 +70,7 @@ declare module '@lynx-js/types' {
      * Operating system identifier.
      * - `"ios"` on iOS
      * - `"android"` on Android
+     * - `"harmony"` in the HarmonyOS template
      */
     os: string;
 
@@ -150,7 +151,7 @@ declare module '@lynx-js/types' {
 
     /**
      * Current UI theme: `"dark"` or `"light"`.
-     * @platform Android
+     * @platform Android, HarmonyOS
      */
     theme: string;
 

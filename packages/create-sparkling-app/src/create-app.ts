@@ -39,12 +39,14 @@ import {
   validateTemplate,
 } from "./create-app/template-manager";
 import type { CreateSparklingAppOptions } from "./create-app/types";
+import { PLATFORMS, removeUnselectedPlatformScripts } from './create-app/platforms';
 import {
   askAdditionalTools,
   askAndroidDsl,
   askCustomTemplatePath,
   askDevTools,
   askNamespace,
+  askPlatforms,
   askProjectName,
   askTemplate,
   confirmInitGit,
@@ -114,6 +116,7 @@ export async function createSparklingApp(
   p.intro(ui.headline(`create-sparkling-app v${versionLabel}`));
 
   const projectName = args.name ?? (await askProjectName(flags));
+  const platforms = await askPlatforms(flags);
 
   const formatted = formatProjectName(projectName);
   const { packageName, targetDir } = formatted;
@@ -185,7 +188,7 @@ export async function createSparklingApp(
     }
   }
 
-  const androidDsl: AndroidDslChoice = await askAndroidDsl(flags);
+  const androidDsl: AndroidDslChoice = platforms.includes('android') ? await askAndroidDsl(flags) : 'kts';
 
   const devTools = await askDevTools(flags);
 
@@ -253,13 +256,11 @@ export async function createSparklingApp(
     }
   }
 
+  const appName = packageName.includes("/") ? packageName.split("/").pop()! : packageName;
   builder.addStep({
     from: templateFolder,
     variables: {
-      // Record raw app name (without npm scope) and its PascalCase form for platform display names
-      appName: packageName.includes("/")
-        ? packageName.split("/").pop()!
-        : packageName,
+      appName,
       appNameCamel: toPascalCase(packageName),
       packageNamespace,
       version: version ?? "0.0.0",
@@ -267,13 +268,14 @@ export async function createSparklingApp(
       enablePrettier: enableESLintPrettier.toString(),
     },
     skipFiles: ["LICENSE"],
+    skipRootFiles: PLATFORMS.filter(platform => !platforms.includes(platform)),
     async postHook(config) {
       applyAndroidDslChoice({
         allowGroovyOverrides: selectedTemplateName === DEFAULT_TEMPLATE_NAME,
         projectDir: config.targetDir,
         selection: androidDsl,
       });
-      applyPackageNamespace(config.targetDir, packageNamespace);
+      applyPackageNamespace(config.targetDir, packageNamespace, appName);
       ensureExecutable(path.join(config.targetDir, "android", "gradlew"));
     },
   });
@@ -287,6 +289,7 @@ export async function createSparklingApp(
         ) as Record<string, unknown>;
 
         packageJson.version = "1.0.0";
+        removeUnselectedPlatformScripts(packageJson.scripts as Record<string, string> | undefined, platforms);
 
         if (devTools.includes("testing")) {
           const scripts = (packageJson.scripts ?? {}) as Record<string, string>;
@@ -329,7 +332,7 @@ export async function createSparklingApp(
     await initializeGitRepo(distFolder);
   }
 
-  showCompletionNotes(targetDir, packageManager, didInstall);
+  showCompletionNotes(targetDir, packageManager, didInstall, platforms);
 
   p.outro(ui.success('Happy hacking!'));
 }

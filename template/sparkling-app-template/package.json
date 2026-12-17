@@ -15,6 +15,8 @@
     "autolink": "sparkling-app-cli autolink",
     "test": "vitest run --passWithNoTests",
     "run:android": "sparkling-app-cli run:android",
+    "build:harmony": "node harmony/build.mjs",
+    "run:harmony": "node harmony/build.mjs --run",
     "run:ios": "sparkling-app-cli run:ios --copy"
   },
   "dependencies": {

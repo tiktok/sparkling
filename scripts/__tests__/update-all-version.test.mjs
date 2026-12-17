@@ -23,6 +23,7 @@ function copyScriptFixture(workDir) {
     path.join(repoRoot, "scripts", "ios_pods.json"),
     path.join(scriptsDir, "ios_pods.json"),
   );
+  fs.copyFileSync(path.join(repoRoot, 'scripts/sync-harmony-version.mjs'), path.join(scriptsDir, 'sync-harmony-version.mjs'));
 }
 
 function createVersionedFixture(workDir) {
@@ -41,6 +42,8 @@ function createVersionedFixture(workDir) {
   for (const file of packageFiles) {
     writeFile(path.join(workDir, file), '{"version": "1.0.0"}\n');
   }
+  writeFile(path.join(workDir, 'packages/sparkling-sdk/harmony/runtime/oh-package.json5'), '{"name":"@sparkling/runtime","version":"1.0.0"}');
+  writeFile(path.join(workDir, 'template/sparkling-app-template/harmony/entry/oh-package.json5'), '{"dependencies":{"@sparkling/runtime":"1.0.0"}}');
 
   const podspecs = [
     ["packages/sparkling-sdk/ios/SparklingMacro/SparklingMacro.podspec", "SparklingMacro"],
@@ -120,6 +123,10 @@ test("update-all-version aligns Android SDK fallback versions", () => {
       path.join(workDir, "template/sparkling-app-template/android/app/build.gradle.kts"),
       "utf8",
     );
+    const runtime = JSON.parse(fs.readFileSync(path.join(workDir, 'packages/sparkling-sdk/harmony/runtime/oh-package.json5'), 'utf8'));
+    const entry = JSON.parse(fs.readFileSync(path.join(workDir, 'template/sparkling-app-template/harmony/entry/oh-package.json5'), 'utf8'));
+    assert.equal(runtime.version, '9.9.9-rc.1');
+    assert.equal(entry.dependencies['@sparkling/runtime'], runtime.version);
     assert.match(
       templateAndroid,
       /com\.tiktok\.sparkling:sparkling-debug-tool:9\.9\.9-rc\.1/,

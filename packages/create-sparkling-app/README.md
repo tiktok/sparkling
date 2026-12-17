@@ -5,6 +5,11 @@
 
 CLI tool for creating new Sparkling app projects with pre-configured Android and iOS native shells.
 
+HarmonyOS is optional. Select it in the interactive platform picker or pass
+`--platforms android,ios,harmony`. `--yes` selects Android and iOS by default;
+an explicit `--platforms` overrides that default. Unselected native hosts and
+their run/build scripts are omitted.
+
 ## Quick Start
 
 ```bash
@@ -23,6 +28,9 @@ npx create-sparkling-app@latest
 
 # With project name
 npx create-sparkling-app@latest my-app
+
+# Include HarmonyOS (minimum device API 22; build SDK API 26+)
+npx create-sparkling-app@latest my-app --platforms android,ios,harmony
 
 # With verbose output
 npx create-sparkling-app@latest my-app --verbose

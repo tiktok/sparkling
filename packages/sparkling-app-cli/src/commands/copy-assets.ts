@@ -33,7 +33,11 @@ export async function copyAssets(options: CopyAssetsOptions): Promise<void> {
     verboseLog(`iOS assets destination: ${iosDest}`);
   }
 
-  for (const dest of [androidDest, iosDest]) {
+  const destinations = [androidDest, iosDest];
+  if (fs.existsSync(path.join(options.cwd, 'harmony/entry/src/main/module.json5'))) {
+    destinations.push(path.resolve(options.cwd, 'harmony/entry/src/main/resources/rawfile/sparkling'));
+  }
+  for (const dest of destinations) {
     console.log(ui.info(`Copying ${relativeTo(options.cwd, source)} -> ${relativeTo(options.cwd, dest)}`));
     copyDir(source, dest);
   }

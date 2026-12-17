@@ -13,6 +13,7 @@ function parseFlags(argv: string[]): { name?: string; flags: CreateAppFlags } {
     .argument('[name]')
     .option('-t, --template <name>', 'Template name or path')
     .option('--template-version <version>', 'Template version or tag')
+    .option('--platforms <list>', 'Comma-separated platforms: android,ios,harmony (default: android,ios)')
     .option('-y, --yes', 'Skip all prompts')
     .option('-f, --force', 'Force overwrite existing directory')
     .option('--pm <pm>', 'Package manager to use')
@@ -20,7 +21,7 @@ function parseFlags(argv: string[]): { name?: string; flags: CreateAppFlags } {
     .option('--no-install', 'Skip installing dependencies after creation')
     .option('--git', 'Initialize git repository')
     .option('--no-git', 'Skip git initialization')
-    .option('--namespace <namespace>', 'Android package / iOS bundle id')
+    .option('--namespace <namespace>', 'Android package, iOS bundle id and HarmonyOS bundle name')
     .option('--app-id <id>', 'Alias for namespace')
     .option('-v, --verbose', 'Enable verbose logging');
 
@@ -28,6 +29,7 @@ function parseFlags(argv: string[]): { name?: string; flags: CreateAppFlags } {
   const opts = parsed.opts<{
     template?: string;
     templateVersion?: string;
+    platforms?: string;
     yes?: boolean;
     force?: boolean;
     pm?: string;
@@ -42,6 +44,7 @@ function parseFlags(argv: string[]): { name?: string; flags: CreateAppFlags } {
 
   const flags: CreateAppFlags = {
     template: opts.template,
+    platforms: opts.platforms,
     yes: opts.yes,
     force: opts.force,
     pm: opts.pm,

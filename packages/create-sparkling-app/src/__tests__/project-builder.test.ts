@@ -128,7 +128,12 @@ describe('project builder and template utilities', () => {
     expect(copiedTemplateText).not.toContain('SPARKLING_REPO_ROOT');
     expect(copiedTemplateText).not.toContain('../../../packages/');
     expect(copiedTemplateText).not.toContain('workspace:*');
-    expect(copiedTemplateText).not.toContain('file:');
+    expect(copiedTemplateText).not.toMatch(/["']file:/);
+    const entryPackage = JSON.parse(fs.readFileSync(path.join(to, 'harmony/entry/oh-package.json5'), 'utf8'));
+    const runtimePackage = JSON.parse(fs.readFileSync(path.resolve(from, '../../packages/sparkling-sdk/harmony/runtime/oh-package.json5'), 'utf8'));
+    expect(entryPackage.dependencies['@sparkling/runtime']).toBe(runtimePackage.version);
+    expect(fs.existsSync(path.join(to, 'harmony/sparkling'))).toBe(false);
+    expect(fs.existsSync(path.join(to, 'harmony/oh_modules'))).toBe(false);
     expect(copiedTemplateText).not.toContain('project(":sparkling")');
     expect(copiedTemplateText).not.toContain('project(":sparkling-method")');
   });

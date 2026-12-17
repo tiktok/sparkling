@@ -23,6 +23,7 @@ export interface TemplateStep {
   preHook?: (config: ProjectBuilderConfig, step: TemplateStep) => Promise<TemplateStep[] | void> | TemplateStep[] | void;
   renameFiles?: Record<string, string>;
   skipFiles?: string[];
+  skipRootFiles?: string[];
   to?: string;
   variables?: VariablesMap;
   version?: Record<string, string> | string;
@@ -220,6 +221,7 @@ export class ProjectBuilder {
       packageName: step.packageName ?? this.config.packageName,
       renameFiles: step.renameFiles,
       skipFiles: step.skipFiles,
+      skipRootFiles: step.skipRootFiles,
       to: targetDir,
       variables: step.variables,
       version: step.version ?? this.config.version,

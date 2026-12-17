@@ -12,6 +12,7 @@ import { doctor } from './commands/doctor';
 import { runAndroid } from './commands/run-android';
 import { runIos } from './commands/run-ios';
 import { DEV_SERVER_PORT } from './constants';
+import { runCommand } from './utils/exec';
 import { ui } from './utils/ui';
 import { enableVerboseLogging, isVerboseEnabled, verboseLog } from './utils/verbose';
 import type { AppConfig } from './types';
@@ -75,7 +76,7 @@ program
 
 program
   .command('copy-assets')
-  .description('Copy dist assets into Android/iOS resource locations')
+  .description('Copy dist assets into native shell resource locations')
   .option('--source <path>', 'Path to compiled assets', 'dist')
   .option('--android-dest <path>', 'Android asset destination', 'android/app/src/main/assets')
   .option('--ios-dest <path>', 'iOS asset destination', 'ios/LynxResources/Assets')
@@ -117,6 +118,16 @@ program
   });
 
 program
+  .command('run:harmony')
+  .description('Build the HarmonyOS HAP and launch it on a connected device')
+  .option('--device <id>', 'HDC target identifier')
+  .action(async opts => {
+    const args = [path.resolve('harmony/build.mjs'), '--run'];
+    if (opts.device) args.push('--device', opts.device);
+    await runCommand(process.execPath, args);
+  });
+
+program
   .command('run:ios')
   .description('Build Lynx bundle, copy assets, and launch iOS simulator build')
   .option('--copy', 'Copy assets to native shells')
@@ -139,15 +150,15 @@ program
 program
   .command('doctor')
   .description('Check if your environment is ready to build a Sparkling app')
-  .option('--platform <platform>', 'Platform to check: android|ios|all', 'all')
+  .option('--platform <platform>', 'Platform to check: android|ios|harmony|all')
   .action(async (opts) => {
     const raw = String(opts.platform ?? 'all').toLowerCase();
-    const allowed = ['android', 'ios', 'all'];
-    const platform = (allowed.includes(raw) ? raw : 'all') as 'android' | 'ios' | 'all';
+    const allowed = ['android', 'ios', 'harmony', 'all'];
+    const platform = (allowed.includes(raw) ? raw : 'all') as 'android' | 'ios' | 'harmony' | 'all';
     if (!allowed.includes(raw)) {
       console.warn(ui.warn(`Unknown platform "${opts.platform}", defaulting to 'all'.`));
     }
-    await doctor({ platform });
+    await doctor({ platform: opts.platform === undefined ? undefined : platform });
   });
 
 program.parse(process.argv);

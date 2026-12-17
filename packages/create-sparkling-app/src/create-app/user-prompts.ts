@@ -6,6 +6,23 @@ import { UserCancelledError, checkCancel } from '../core/project-builder/templat
 import { CUSTOM_TEMPLATE_OPTION, DEFAULT_PROJECT_NAME, DEFAULT_TEMPLATE_NAME } from './constants';
 import { DEFAULT_ANDROID_DSL, type AndroidDslChoice } from './android-dsl';
 import { isValidNamespace } from './namespace';
+import { DEFAULT_PLATFORMS, parsePlatforms, type Platform } from './platforms';
+
+export async function askPlatforms(flags: { yes?: boolean; platforms?: string }): Promise<Platform[]> {
+  if (flags.platforms !== undefined) return parsePlatforms(flags.platforms);
+  if (flags.yes) return [...DEFAULT_PLATFORMS];
+  const platforms = await p.multiselect({
+    message: 'Select target platforms',
+    required: true,
+    initialValues: [...DEFAULT_PLATFORMS],
+    options: [
+      { value: 'android' as const, label: 'Android' },
+      { value: 'ios' as const, label: 'iOS' },
+      { value: 'harmony' as const, label: 'HarmonyOS (optional)' },
+    ],
+  });
+  return parsePlatforms(checkCancel(platforms).join(','));
+}
 
 export async function askProjectName(flags: { yes?: boolean }, defaultName = DEFAULT_PROJECT_NAME): Promise<string> {
   if (!flags.yes) {
@@ -97,7 +114,7 @@ export async function askNamespace(defaultNamespace: string, flags: { yes?: bool
   if (provided) return provided;
   if (!flags.yes) {
     const namespace = await p.text({
-      message: 'Package namespace (Android package / iOS bundle id)',
+      message: 'Package namespace (Android package, iOS bundle id and HarmonyOS bundle name)',
       defaultValue: defaultNamespace,
       placeholder: defaultNamespace,
       validate(value) {

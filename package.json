@@ -10,6 +10,9 @@
   "scripts": {
     "postinstall": "echo \"All packages installed successfully\"",
     "build": "pnpm -r build",
+    "build:harmony-runtime": "node scripts/build-harmony-runtime.mjs",
+    "test:harmony-runtime": "node --test packages/sparkling-sdk/harmony/tests/runtime.test.cjs scripts/__tests__/sync-harmony-version.test.mjs scripts/__tests__/harmony-sdk.test.mjs",
+    "verify:harmony-template": "node scripts/verify-harmony-template.mjs",
     "coverage:ts": "node ./scripts/coverage-ts.mjs",
     "coverage:android": "bash ./scripts/coverage-android.sh",
     "coverage:ios": "bash ./scripts/coverage-ios.sh && bash ./scripts/coverage-ios-methods.sh",
