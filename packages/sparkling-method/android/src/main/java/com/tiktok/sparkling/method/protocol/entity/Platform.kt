@@ -12,7 +12,7 @@ import android.annotation.SuppressLint
  * The type bridge APIs use to say which front end issued a call. [Platform] holds the values the
  * minimum runtime serves; a host can contribute its own values on this same type.
  *
- * Implementations are enums, so [name] is satisfied by the enum entry name.
+ * Implementations are enums, so [name] is satisfied by the enum entry name, which callers compare.
  */
 interface IPlatform {
     val name: String
