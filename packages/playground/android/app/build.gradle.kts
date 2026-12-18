@@ -31,8 +31,15 @@ android {
             (project.findProperty("sparklingDevServerPort") as String?) ?: "5969"
         buildConfigField("String", "SPARKLING_DEV_SERVER_HOST", "\"$sparklingDevServerHost\"")
         buildConfigField("int", "SPARKLING_DEV_SERVER_PORT", sparklingDevServerPort)
+        val sparklingAbiFilters =
+            (project.findProperty("sparklingAbiFilters") as String?)
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf("armeabi-v7a", "arm64-v8a")
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
+            abiFilters.addAll(sparklingAbiFilters)
         }
     }
 

@@ -63,6 +63,7 @@ class SparklingApplication : Application() {
             SparklingLynxConfig.build(this) {
                 addBehaviors(XElementBehaviors().create())
                 setTemplateProvider(BuiltinTemplateProvider(this@SparklingApplication))
+                debugHooks.configureLynxConfig(this)
             }
         val hybridConfig =
             SparklingHybridConfig.build(baseInfoConfig) {

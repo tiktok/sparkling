@@ -1,0 +1,59 @@
+appId: ${APP_ID}
+tags:
+  - jsb
+  - media
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Download & Save"
+    direction: DOWN
+    speed: 65
+    timeout: 60000
+    visibilityPercentage: 80
+- tapOn: "Download & Save"
+- extendedWaitUntil:
+    visible: "Download a File"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- repeat:
+    while:
+      notVisible: "Save Base64 Data"
+    times: 3
+    commands:
+      - tapOn: "saveDataURL"
+      - waitForAnimationToEnd:
+          timeout: 2000
+- extendedWaitUntil:
+    visible: "Save Base64 Data"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Fill sample 1x1 PNG"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Fill sample 1x1 PNG"
+- scrollUntilVisible:
+    element: "Save to File"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "Save to File"
+- scrollUntilVisible:
+    element: "Saved File"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*test-image\\.png.*"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- assertVisible: "filePath"
+- takeScreenshot: 07-jsb-media-save-data-url

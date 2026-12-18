@@ -30,6 +30,7 @@ const config = {
     'media-choose': { path: './lynxPages/media-choose' },
     'media-upload': { path: './lynxPages/media-upload' },
     'media-download': { path: './lynxPages/media-download' },
+    'jsb-suite': { path: './lynxPages/jsb-suite' },
   },
 }
 

@@ -71,11 +71,34 @@ open class SPKMethodModel: MTLModel, MTLJSONSerializing, MethodModel {
         return self.dictionaryValue as? [String: Any]
     }
 
+    private static func hasRequiredValue(
+        for requiredKey: String,
+        in dict: [AnyHashable: Any],
+        keyPathsByProperty: [AnyHashable: Any]
+    ) -> Bool {
+        if let directValue = dict[requiredKey], !(directValue is NSNull) {
+            return true
+        }
+        for (propertyKey, jsonKeyPath) in keyPathsByProperty {
+            if let jsonKey = jsonKeyPath as? String, jsonKey == requiredKey {
+                if let mappedValue = dict[propertyKey], !(mappedValue is NSNull) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     public static func from(dict: [String: Any]) throws -> Self? {
+        // Strip NSNull values (e.g. JS `undefined` bridged from Lynx) so Mantle does
+        // not treat them as present required keys or attempt setValue(nil, forKey:) on scalars.
+        let sanitizedDict = dict.filter { !($0.value is NSNull) }
+
         // throw a error when requiredKeyPaths is not nil and any of the keys are missing
         if let requiredKeyPaths = Self.requiredKeyPaths() {
+            let keyPathsByProperty = Self.jsonKeyPathsByPropertyKey()
             for key in requiredKeyPaths {
-                if dict[key] == nil {
+                if !hasRequiredValue(for: key, in: sanitizedDict, keyPathsByProperty: keyPathsByProperty) {
                     throw NSError(
                         domain: MethodStatus.Constants.ErrorDomain, code: -1,
                         userInfo: [
@@ -88,7 +111,7 @@ open class SPKMethodModel: MTLModel, MTLJSONSerializing, MethodModel {
 
         let adapter = MTLJSONAdapter(modelClass: self)
         do {
-            let model = try adapter?.model(fromJSONDictionary: dict) as? Self
+            let model = try adapter?.model(fromJSONDictionary: sanitizedDict) as? Self
             return model
         } catch {
             throw error
@@ -107,8 +130,10 @@ open class SPKMethodModel: MTLModel, MTLJSONSerializing, MethodModel {
     required public init(dictionary dictionaryValue: [AnyHashable: Any]!) throws {
         // throw a error when requiredKeyPaths is not nil and any of the keys are missing
         if let requiredKeyPaths = Self.requiredKeyPaths() {
+            let values = dictionaryValue ?? [:]
+            let keyPathsByProperty = Self.jsonKeyPathsByPropertyKey()
             for key in requiredKeyPaths {
-                if dictionaryValue[key] == nil {
+                if !Self.hasRequiredValue(for: key, in: values, keyPathsByProperty: keyPathsByProperty) {
                     throw NSError(
                         domain: MethodStatus.Constants.ErrorDomain, code: -1,
                         userInfo: [

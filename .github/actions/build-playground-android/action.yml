@@ -59,6 +59,9 @@ runs:
         java-version: '11'
         distribution: 'temurin'
 
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@v4
+
     - name: Add Android platform-tools to PATH
       shell: bash
       run: echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
