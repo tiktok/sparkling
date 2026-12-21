@@ -26,6 +26,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
         DefaultDIContainerProvider.inject()
         SPKExecuteAllPrepareBootTask()
+        #if DEBUG
+            E2EProbe.registerMethods()
+        #endif
         SPKKit.DIContainer.register(SPKTrackerService.self, scope: ServiceScope.transient) {
             SparklingGoTrackerService()
         }
