@@ -16,7 +16,10 @@
     return nil;
   }
 
+  // JavaScript null and undefined arrive as NSNull. Treat them as absent, so defaults apply,
+  // required keys are reported, and Mantle never sets nil on a scalar property.
   NSMutableDictionary *mergedParams = [params mutableCopy];
+  [mergedParams removeObjectsForKeys:[params allKeysForObject:NSNull.null]];
   NSDictionary *defaultValues = [modelClass defaultValues];
   [defaultValues enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
     if (!mergedParams[key]) {
@@ -25,7 +28,8 @@
   }];
 
   for (NSString *keyPath in [modelClass requiredKeyPaths]) {
-    if (![mergedParams valueForKeyPath:keyPath]) {
+    id value = [mergedParams valueForKeyPath:keyPath];
+    if (!value || value == NSNull.null) {
       if (status) {
         *status = [SPKMethodStatus statusWithStatusCode:SPKMethodStatusCodeInvalidParameter
                                                 message:@"The %@ key is required.", keyPath, nil];

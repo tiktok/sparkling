@@ -20,6 +20,7 @@
 @interface SPKPublicParamModel : SPKMethodModel
 @property(nonatomic, copy) NSString *value;
 @property(nonatomic, copy) NSString *defaultedValue;
+@property(nonatomic, assign) BOOL flag;
 @end
 
 @implementation SPKPublicParamModel
@@ -27,6 +28,7 @@
   return @{
     @"value" : @"payload.value",
     @"defaultedValue" : @"defaultedValue",
+    @"flag" : @"flag",
   };
 }
 
@@ -154,6 +156,46 @@
         [completion fulfill];
       }];
   [self waitForExpectations:@[ completion ] timeout:1];
+}
+
+- (void)testRuntimeTreatsNullParametersAsAbsent {
+  SPKMethodRuntime *runtime = [SPKMethodRuntime new];
+  [runtime registerLocalMethod:[SPKPublicEchoMethod new]];
+
+  __block SPKMethodStatusCode statusCode = SPKMethodStatusCodeUnknown;
+  __block NSDictionary *response = nil;
+  SPKMethodInvocationCompletionHandler completion =
+      ^(SPKMethodStatusCode code, NSDictionary *result, NSString *message) {
+        statusCode = code;
+        response = result;
+      };
+
+  // JavaScript null/undefined arrives as NSNull. It must not reach scalar properties.
+  [runtime invokeMethodNamed:@"public.echo"
+                      params:@{
+                        @"payload" : @{@"value" : @"input"},
+                        @"flag" : NSNull.null,
+                        @"defaultedValue" : NSNull.null,
+                      }
+                  engineType:SPKMethodEngineTypeLynx
+                       hooks:nil
+           completionHandler:completion];
+  XCTAssertEqual(statusCode, SPKMethodStatusCodeSucceeded);
+  XCTAssertNotNil(response);
+
+  [runtime invokeMethodNamed:@"public.echo"
+                      params:@{@"payload" : @{@"value" : NSNull.null}}
+                  engineType:SPKMethodEngineTypeLynx
+                       hooks:nil
+           completionHandler:completion];
+  XCTAssertEqual(statusCode, SPKMethodStatusCodeInvalidParameter);
+
+  [runtime invokeMethodNamed:@"public.echo"
+                      params:@{@"payload" : NSNull.null}
+                  engineType:SPKMethodEngineTypeLynx
+                       hooks:nil
+           completionHandler:completion];
+  XCTAssertEqual(statusCode, SPKMethodStatusCodeInvalidParameter);
 }
 
 - (void)testEventCenterPublishesToCallbackSubscriber {
