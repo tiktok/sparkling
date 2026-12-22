@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "@lynx-js/react",
+
+    "module": "node18",
+    "moduleResolution": "node16",
+
+    "baseUrl": ".",
+    "paths": {
+      "sparkling-navigation": [
+        "node_modules/sparkling-navigation"
+      ]
+    },
+
+    "strict": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+  },
+  "exclude": ["dist/", "harmony/"],
+}

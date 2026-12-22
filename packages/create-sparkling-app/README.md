@@ -10,6 +10,11 @@ HarmonyOS is optional. Select it in the interactive platform picker or pass
 an explicit `--platforms` overrides that default. Unselected native hosts and
 their run/build scripts are omitted.
 
+The official starter downloads `@sparklingjs/harmony-app-template` only when
+HarmonyOS is selected. This separate package supplies the host, build scripts,
+setup notes, ignore rules, TypeScript config and second-page example.
+Custom templates supply their own platform hosts.
+
 ## Quick Start
 
 ```bash

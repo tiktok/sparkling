@@ -36,6 +36,7 @@ import { ui } from "./ui";
 import {
   resolveCustomTemplate,
   resolveDefaultTemplate,
+  resolveNpmTemplate,
   validateTemplate,
 } from "./create-app/template-manager";
 import type { CreateSparklingAppOptions } from "./create-app/types";
@@ -269,6 +270,26 @@ export async function createSparklingApp(
     },
     skipFiles: ["LICENSE"],
     skipRootFiles: PLATFORMS.filter(platform => !platforms.includes(platform)),
+  });
+
+  if (platforms.includes('harmony') && !isCustomTemplate) {
+    // This extension has its own release cycle. Never install it as a dependency
+    // of the default template or the scaffolder.
+    const extension = await resolveNpmTemplate('@sparklingjs/harmony-app-template', '0.1.0');
+    builder.addStep({
+      from: extension,
+      checkEmpty: false,
+      isMergePackageJson: true,
+      skipRootFiles: ['harmony.md', 'harmony.gitignore', '.npmignore'],
+      postHook({ targetDir }) {
+        for (const [file, fragment] of [['README.md', 'harmony.md'], ['.gitignore', 'harmony.gitignore']]) {
+          fs.appendFileSync(path.join(targetDir, file), '\n' + fs.readFileSync(path.join(extension, fragment), 'utf8'));
+        }
+      },
+    });
+  }
+
+  builder.addStep({
     async postHook(config) {
       applyAndroidDslChoice({
         allowGroovyOverrides: selectedTemplateName === DEFAULT_TEMPLATE_NAME,
@@ -277,11 +298,7 @@ export async function createSparklingApp(
       });
       applyPackageNamespace(config.targetDir, packageNamespace, appName);
       ensureExecutable(path.join(config.targetDir, "android", "gradlew"));
-    },
-  });
 
-  builder.addStep({
-    async postHook(config) {
       const packageJsonPath = path.resolve(config.targetDir, "package.json");
       if (fs.existsSync(packageJsonPath)) {
         const packageJson = JSON.parse(

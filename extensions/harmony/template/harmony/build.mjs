@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
-import { validateSdkApi } from './sdk.mjs';
+import { resolveSdkTools } from './sdk.mjs';
 
 const harmony = path.dirname(fileURLToPath(import.meta.url));
 const project = path.dirname(harmony);
@@ -12,15 +12,8 @@ const require = createRequire(import.meta.url);
 
 function build() {
   const { values } = parseArgs({ options: { run: { type: 'boolean' }, device: { type: 'string' } } });
-  const sdk = process.env.DEVECO_SDK_HOME;
-  if (!sdk) throw new Error('Set DEVECO_SDK_HOME to the sdk directory in DevEco Studio.');
-  const tools = path.resolve(sdk, '..', 'tools');
+  const { sdk, node, hvigor, ohpm } = resolveSdkTools();
   const windows = process.platform === 'win32';
-  const node = path.join(tools, 'node', windows ? 'node.exe' : 'bin/node');
-  const hvigor = path.join(tools, 'hvigor/bin/hvigorw.js');
-  const ohpm = path.join(tools, 'ohpm/bin/pm-cli.js');
-  const sdkInfo = JSON.parse(fs.readFileSync(path.join(sdk, 'default/sdk-pkg.json'), 'utf8'));
-  validateSdkApi(sdkInfo.data.apiVersion);
 
   const pkg = require.resolve('@lynx-js/rspeedy/package.json');
   const rspeedy = path.resolve(path.dirname(pkg), require(pkg).bin.rspeedy);

@@ -3,7 +3,7 @@
 // LICENSE file in the root directory of this source tree.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateSdkApi } from '../../template/sparkling-app-template/harmony/sdk.mjs';
+import { validateSdkApi } from '../../extensions/harmony/template/harmony/sdk.mjs';
 
 test('the app build accepts SDK API 26 and newer versions', () => {
   for (const version of [26, '26', 27, '27', 30]) assert.equal(validateSdkApi(version), Number(version));

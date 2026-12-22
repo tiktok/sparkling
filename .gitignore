@@ -61,18 +61,18 @@ coverage-reports/
 # Python
 __pycache__/
 
-template/sparkling-app-template/harmony/**/oh_modules/
-template/sparkling-app-template/harmony/**/build/
-template/sparkling-app-template/harmony/.hvigor/
-template/sparkling-app-template/harmony/**/.cxx/
-template/sparkling-app-template/harmony/**/BuildProfile.ets
-template/sparkling-app-template/harmony/.idea/
-template/sparkling-app-template/harmony/.preview/
-template/sparkling-app-template/harmony/local.properties
-template/sparkling-app-template/harmony/entry/src/main/resources/rawfile/sparkling/
-template/sparkling-app-template/harmony/**/*.p12
-template/sparkling-app-template/harmony/**/*.p7b
-template/sparkling-app-template/harmony/**/*.cer
+extensions/harmony/template/harmony/**/oh_modules/
+extensions/harmony/template/harmony/**/build/
+extensions/harmony/template/harmony/.hvigor/
+extensions/harmony/template/harmony/**/.cxx/
+extensions/harmony/template/harmony/**/BuildProfile.ets
+extensions/harmony/template/harmony/.idea/
+extensions/harmony/template/harmony/.preview/
+extensions/harmony/template/harmony/local.properties
+extensions/harmony/template/harmony/entry/src/main/resources/rawfile/sparkling/
+extensions/harmony/template/harmony/**/*.p12
+extensions/harmony/template/harmony/**/*.p7b
+extensions/harmony/template/harmony/**/*.cer
 
 packages/sparkling-sdk/harmony/**/oh_modules/
 packages/sparkling-sdk/harmony/**/build/

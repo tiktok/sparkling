@@ -44,5 +44,5 @@ package `@sparkling/runtime`; the reusable runtime source is maintained under
 existing apps. `UIAbility` initializes Lynx before rendering `SparklingPage`.
 
 The minimum device API is **22**; building requires SDK API **26 or later**.
-See the [template build instructions](../../template/sparkling-app-template/README.md#harmonyos)
+See the [template build instructions](../../extensions/harmony/template/harmony.md)
 and the [runtime build, test and publishing guide](./harmony/README.md).

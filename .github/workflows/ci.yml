@@ -39,6 +39,7 @@ jobs:
       sparkling_storage: ${{ steps.filter.outputs.sparkling_storage }}
       sparkling_media: ${{ steps.filter.outputs.sparkling_media }}
       sparkling_sdk: ${{ steps.filter.outputs.sparkling_sdk }}
+      harmony: ${{ steps.filter.outputs.harmony }}
       sparkling_debug_tool: ${{ steps.filter.outputs.sparkling_debug_tool }}
       playground: ${{ steps.filter.outputs.playground }}
       app_template: ${{ steps.filter.outputs.app_template }}
@@ -73,6 +74,20 @@ jobs:
           sparkling_router: packages/methods/sparkling-router/**
           sparkling_storage: packages/methods/sparkling-storage/**
           sparkling_sdk: packages/sparkling-sdk/**
+          sparkling_sdk: !packages/sparkling-sdk/harmony/**
+          harmony: packages/sparkling-sdk/harmony/**
+          harmony: extensions/harmony/**
+          harmony: scripts/*harmony*.mjs
+          harmony: scripts/__tests__/*harmony*.mjs
+          harmony: .github/workflows/publish-harmony-runtime.yml
+          harmony: packages/create-sparkling-app/**
+          harmony: template/sparkling-app-template/*
+          harmony: template/sparkling-app-template/src/**
+          harmony: package.json
+          harmony: pnpm-lock.yaml
+          harmony: pnpm-workspace.yaml
+          harmony: tsconfig.json
+          harmony: .github/workflows/ci.yml
           sparkling_debug_tool: packages/sparkling-debug-tool/**
           sparkling_navigation: packages/methods/sparkling-navigation/**
           sparkling_media: packages/methods/sparkling-media/**
@@ -88,6 +103,9 @@ jobs:
           tooling: .prettierrc
           tooling: Gemfile
           tooling: scripts/**
+          tooling: !scripts/*harmony*.mjs
+          tooling: !scripts/__tests__/*harmony*.mjs
+          tooling: !.github/workflows/publish-harmony-runtime.yml
           tooling: packages/methods/ios-unit-tests/**
           tooling: .github/workflows/**
           ios_swift: packages/**/*.swift
@@ -131,7 +149,11 @@ jobs:
           for name in $names; do
             pathspecs=()
             while IFS= read -r pattern; do
-              pathspecs+=(":(glob)$pattern")
+              if [[ "$pattern" == !* ]]; then
+                pathspecs+=(":(glob,exclude)${pattern#!}")
+              else
+                pathspecs+=(":(glob)$pattern")
+              fi
             done < <(printf '%s\n' "$filters" | sed -n "s/^${name}: //p")
 
             # Standalone assignment so a failing git diff aborts the step
@@ -218,10 +240,10 @@ jobs:
           if-no-files-found: ignore
 
   harmony-runtime-unit-tests:
-    name: HarmonyOS runtime unit tests
+    name: HarmonyOS runtime and template tests
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.run_all == 'true' || needs.changes.outputs.sparkling_sdk == 'true' || needs.changes.outputs.app_template == 'true'
+    if: needs.changes.outputs.force_all == 'true' || needs.changes.outputs.harmony == 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -230,9 +252,11 @@ jobs:
       - name: Install runtime test dependencies
         run: |
           corepack enable
-          pnpm install --frozen-lockfile --filter sparkling
-      - name: Check runtime and template versions
-        run: node scripts/sync-harmony-version.mjs --check
+          pnpm install --frozen-lockfile --filter sparkling --filter create-sparkling-app
+      - name: Verify packed templates with previous and current scaffolders
+        run: |
+          pnpm --filter create-sparkling-app build
+          pnpm verify:harmony-template
       - name: Test runtime behavior
         run: pnpm test:harmony-runtime
 
