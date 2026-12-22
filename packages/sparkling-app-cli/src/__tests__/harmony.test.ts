@@ -20,21 +20,30 @@ describe('HarmonyOS platform', () => {
     fs.rmSync(project, { recursive: true, force: true });
   });
 
-  it('copies bundles and images only when a HarmonyOS host exists', async () => {
-    const assets = path.join(project, 'dist');
-    fs.mkdirSync(path.join(assets, 'static'), { recursive: true });
-    fs.writeFileSync(path.join(assets, 'main.lynx.bundle'), 'bundle');
-    fs.writeFileSync(path.join(assets, 'static/icon.png'), 'image');
-    await copyAssets({ cwd: project });
-    expect(fs.existsSync(path.join(project, 'harmony'))).toBe(false);
-
+  it.each(['ios', 'android'] as const)('copies only to the %s run target', async platform => {
+    fs.mkdirSync(path.join(project, 'dist'));
+    fs.writeFileSync(path.join(project, 'dist/main.lynx.bundle'), 'bundle');
+    fs.mkdirSync(path.join(project, 'android'));
+    fs.mkdirSync(path.join(project, 'ios'));
     const main = path.join(project, 'harmony/entry/src/main');
     fs.mkdirSync(main, { recursive: true });
     fs.writeFileSync(path.join(main, 'module.json5'), '{}');
+
+    await copyAssets({ cwd: project, platform });
+    expect(fs.existsSync(path.join(project, 'android/app/src/main/assets/main.lynx.bundle'))).toBe(platform === 'android');
+    expect(fs.existsSync(path.join(project, 'ios/LynxResources/Assets/main.lynx.bundle'))).toBe(platform === 'ios');
     await copyAssets({ cwd: project });
-    const raw = path.join(main, 'resources/rawfile/sparkling');
-    expect(fs.readFileSync(path.join(raw, 'main.lynx.bundle'), 'utf8')).toBe('bundle');
-    expect(fs.readFileSync(path.join(raw, 'static/icon.png'), 'utf8')).toBe('image');
+    expect(fs.existsSync(path.join(main, 'resources'))).toBe(false);
+  });
+
+  it.each(['ios', 'android'] as const)('does not recreate missing hosts in a %s-only project', async platform => {
+    fs.mkdirSync(path.join(project, platform));
+    fs.mkdirSync(path.join(project, 'dist'));
+    fs.writeFileSync(path.join(project, 'dist/image.png'), 'image');
+    await copyAssets({ cwd: project });
+    expect(fs.existsSync(path.join(project, platform === 'ios' ? 'android' : 'ios'))).toBe(false);
+    expect(fs.existsSync(path.join(project, 'harmony'))).toBe(false);
+    expect(fs.readdirSync(path.join(project, platform))).toHaveLength(1);
   });
 
   it('requires SDK API 26 or later and rejects malformed metadata', () => {

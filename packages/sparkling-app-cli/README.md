@@ -41,6 +41,10 @@ sparkling doctor --platform harmony
 sparkling run:harmony --device <hdc-target>
 ```
 
+`run:ios --copy` and `run:android --copy` copy only to the requested host.
+`copy-assets` and `build --copy` skip missing Android and iOS directories.
+The HarmonyOS build copies its own assets.
+
 Run `sparkling --help` to see all available commands and options.
 
 HarmonyOS projects must be created with the scaffolder's `--platforms` option.

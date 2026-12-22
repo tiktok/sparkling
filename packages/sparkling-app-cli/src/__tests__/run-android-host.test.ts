@@ -5,6 +5,7 @@
 /// <reference types="jest" />
 import os from 'node:os';
 import { runAndroid } from '../commands/run-android';
+import { buildProject } from '../commands/build';
 import { loadAppConfig } from '../config';
 import { ensureDevServerRunning } from '../utils/dev-server';
 import { runCommand } from '../utils/exec';
@@ -63,6 +64,7 @@ describe('runAndroid dev server host selection', () => {
 
   it('binds physical-device dev servers to the resolved LAN IPv4 instead of 0.0.0.0', async () => {
     await runAndroid({ cwd: '/tmp/project' });
+    expect(buildProject).toHaveBeenCalledWith(expect.objectContaining({ platform: 'android' }));
 
     expect(ensureDevServerRunning).toHaveBeenCalledWith('/tmp/project', 5969, '192.168.1.25');
     expect(runCommand).toHaveBeenCalledWith(

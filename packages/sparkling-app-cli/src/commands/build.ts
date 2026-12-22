@@ -12,6 +12,7 @@ export interface BuildOptions {
   cwd: string;
   configFile?: string;
   skipCopy?: boolean;
+  platform?: 'android' | 'ios';
 }
 
 export async function buildProject(options: BuildOptions): Promise<void> {
@@ -36,14 +37,15 @@ export async function buildProject(options: BuildOptions): Promise<void> {
     await runCommand(rspeedyBin, args, { cwd: options.cwd });
   }
 
-  const shouldCopy = options.skipCopy !== true; // default to no copy
+  const shouldCopy = options.skipCopy !== true;
   if (shouldCopy) {
     // Read AppConfig to locate platform asset destinations if provided
     const { config } = await loadAppConfig(options.cwd, options.configFile ?? 'app.config.ts');
     await copyAssets({
       cwd: options.cwd,
-      androidDest: config.paths?.androidAssets ?? 'android/app/src/main/assets',
-      iosDest: config.paths?.iosAssets ?? 'ios/LynxResources/Assets',
+      platform: options.platform,
+      androidDest: config.paths?.androidAssets,
+      iosDest: config.paths?.iosAssets,
     });
   } else if (isVerboseEnabled()) {
     verboseLog('Skipping asset copy because --skip-copy is in effect.');
