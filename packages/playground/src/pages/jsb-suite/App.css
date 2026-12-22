@@ -1,0 +1,31 @@
+.jsb-suite {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 6px;
+}
+
+.jsb-suite__summary {
+  font-size: 16px;
+  font-weight: 700;
+  color: #888888;
+  margin-bottom: 8px;
+}
+
+.jsb-suite__line {
+  font-size: 12px;
+  font-family: monospace;
+  color: #888888;
+}
+
+.jsb-suite__line--pass {
+  color: #2e7d32;
+}
+
+.jsb-suite__line--fail {
+  color: #c62828;
+}
+
+.jsb-suite__line--info {
+  color: #ef6c00;
+}

@@ -1,0 +1,75 @@
+appId: ${APP_ID}
+tags:
+  - jsb
+  - media
+  - playground
+---
+# "Download & Save" is the last entry on the home page. On iOS the fling can
+# overshoot it so scrollUntilVisible times out (seen once on CI while the same
+# flow passed on re-run), so scroll slower and retry the navigation from a
+# fresh launch.
+- retry:
+    maxRetries: 2
+    commands:
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Open Page"
+          timeout: 30000
+      - scrollUntilVisible:
+          element: "Download & Save"
+          direction: DOWN
+          speed: 40
+          timeout: 60000
+          visibilityPercentage: 50
+          centerElement: true
+      - tapOn: "Download & Save"
+      - extendedWaitUntil:
+          visible: "Download a File"
+          timeout: 20000
+- tapOn: "https://picsum.photos/200"
+- inputText: "${DOWNLOAD_TEST_URL}"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+      - tapOn: "Download a File"
+- scrollUntilVisible:
+    element: "^Download$"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+    visibilityPercentage: 80
+- tapOn: "^Download$"
+- scrollUntilVisible:
+    element: "Response Data"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: "filePath"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*\\.png.*"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: "httpCode"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- scrollUntilVisible:
+    element: "^200$"
+    direction: DOWN
+    speed: 60
+    timeout: 30000
+- takeScreenshot: 08-jsb-media-download-file

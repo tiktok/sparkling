@@ -11,13 +11,12 @@ import com.lynx.tasm.LynxBackgroundRuntimeOptions
 import com.lynx.tasm.LynxViewBuilder
 import com.tiktok.sparkling.method.protocol.BridgeContext
 import com.tiktok.sparkling.method.protocol.InnerBridge
-import com.tiktok.sparkling.method.protocol.impl.monitor.BridgeSDKMonitor
 import com.tiktok.sparkling.method.protocol.impl.monitor.IBridgeMonitor
 import com.tiktok.sparkling.method.protocol.impl.interceptor.BridgeMockInterceptor
 import com.tiktok.sparkling.method.protocol.interfaces.IBridgeLifeClient
-import com.tiktok.sparkling.method.protocol.impl.errors.JSBErrorReportModel
 import com.tiktok.sparkling.method.registry.core.model.context.ContextProviderFactory
 import com.tiktok.sparkling.method.registry.core.BridgePlatformType
+import com.tiktok.sparkling.method.registry.core.IBridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IDLBridgeMethod
 import com.tiktok.sparkling.method.registry.core.IDLMethodRegistryCacheManager
 import com.tiktok.sparkling.method.registry.core.IBridgeContext
@@ -60,13 +59,11 @@ class SparklingBridgeTest {
         // Mock static objects
         mockkObject(BridgeManager)
         mockkObject(IDLMethodRegistryCacheManager)
-        mockkObject(InnerBridge)
 
         every { BridgeManager.insert(any<View>(), any()) } returns Unit
         every { BridgeManager.insert(any<String>(), any()) } returns Unit
         every { BridgeManager.remove(any()) } returns Unit
         every { IDLMethodRegistryCacheManager.unregisterIDLMethodRegistryCache(any()) } returns Unit
-        every { InnerBridge.initSDKMonitor(any(), any()) } returns Unit
 
         sparklingBridge = spyk(SparklingBridge())
 
@@ -74,8 +71,7 @@ class SparklingBridgeTest {
         every { sparklingBridge.getBridgeContext() } returns mockBridgeContext
         every { mockBridgeContext.defaultCallHandler } returns mockk(relaxed = true)
         every { mockBridgeContext.businessCallHandler } returns null
-        every { mockBridgeContext.errorReportModel } returns mockk(relaxed = true)
-        every { mockBridgeContext.platform } returns BridgePlatformType.WEB
+        every { mockBridgeContext.platformType } returns BridgePlatformType.WEB
         every { mockBridgeContext.dispatcher } returns mockk(relaxed = true)
     }
 
@@ -193,7 +189,7 @@ class SparklingBridgeTest {
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
-            type: BridgePlatformType,
+            type: IBridgePlatformType,
         ) {
             // Test implementation
         }
@@ -282,18 +278,6 @@ class SparklingBridgeTest {
     // }
 
     @Test
-    fun testInitSDKMonitor() {
-        // Given
-        val appInfo = mockk<BridgeSDKMonitor.APPInfo4Monitor>()
-
-        // When
-        sparklingBridge.initSDKMonitor(mockContext, appInfo)
-
-        // Then
-        verify { InnerBridge.initSDKMonitor(mockContext, appInfo) }
-    }
-
-    @Test
     fun testRegisterLynxModule() {
         // Given
         val containerId = "lynx_container"
@@ -368,20 +352,6 @@ class SparklingBridgeTest {
     }
 
     @Test
-    fun testGetErrorReportModel() {
-        // Given
-        val realBridgeContext = BridgeContext()
-        every { sparklingBridge.getBridgeContext() } returns realBridgeContext
-
-        // When
-        val errorModel = sparklingBridge.getErrorReportModel()
-
-        // Then
-        assertNotNull("Should return error report model", errorModel)
-        assertTrue("Should be instance of JSBErrorReportModel", errorModel is JSBErrorReportModel)
-    }
-
-    @Test
     fun testStaticDebugEnvProperty() {
         // Given & When
         SparklingBridge.isDebugEnv = true
@@ -391,33 +361,6 @@ class SparklingBridgeTest {
 
         // Cleanup
         SparklingBridge.isDebugEnv = false
-    }
-
-    @Test
-    fun testStaticToastSettings() {
-        // Given & When
-        SparklingBridge.enableToast(true)
-
-        // Then
-        assertTrue("Toast should be enabled", SparklingBridge.getToastSetting())
-
-        // Cleanup
-        SparklingBridge.enableToast(false)
-    }
-
-    @Test
-    fun testStaticJSBErrorReportBlockList() {
-        // Given
-        val jsbName = "blockedJSB"
-
-        // When
-        SparklingBridge.jsbErrorReportBlockList.add(jsbName)
-
-        // Then
-        assertTrue("JSB should be in block list", SparklingBridge.jsbErrorReportBlockList.contains(jsbName))
-
-        // Cleanup
-        SparklingBridge.jsbErrorReportBlockList.clear()
     }
 
     @Test

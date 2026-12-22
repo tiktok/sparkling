@@ -1,0 +1,25 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - playground
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Open Page"
+    timeout: 30000
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Appearance"
+    timeout: 15000
+- assertVisible: "Auto"
+- assertVisible: "Light"
+- assertVisible: "Dark"
+- tapOn: "Dark"
+- tapOn: "Light"
+- tapOn: "Auto"
+- scrollUntilVisible:
+    element: "System Info"
+    direction: DOWN
+    timeout: 15000
+- assertVisible: "Lynx SDK Version"
+- takeScreenshot: 05-settings-theme

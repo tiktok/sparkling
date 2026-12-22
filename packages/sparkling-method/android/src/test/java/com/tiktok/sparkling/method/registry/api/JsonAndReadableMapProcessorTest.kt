@@ -3,10 +3,12 @@
 // LICENSE file in the root directory of this source tree.
 package com.tiktok.sparkling.method.registry.api
 
+import com.tiktok.sparkling.method.protocol.entity.Platform
 import com.lynx.react.bridge.JavaOnlyMap
 import com.tiktok.sparkling.method.protocol.entity.BridgeCall
 import com.tiktok.sparkling.method.registry.core.BridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IBridgeContext
+import com.tiktok.sparkling.method.registry.core.IBridgePlatformType
 import com.tiktok.sparkling.method.registry.core.IDLBridgeMethod
 import com.tiktok.sparkling.method.registry.core.model.context.ContextProviderFactory
 import org.json.JSONObject
@@ -25,7 +27,7 @@ class JsonAndReadableMapProcessorTest {
         override fun realHandle(
             params: Map<String, Any?>,
             callback: IDLBridgeMethod.Callback,
-            type: BridgePlatformType,
+            type: IBridgePlatformType,
         ) = Unit
 
         override fun setProviderFactory(contextProviderFactory: ContextProviderFactory?) = Unit
@@ -35,7 +37,7 @@ class JsonAndReadableMapProcessorTest {
 
     @Test
     fun jsonProcessorPlatformTypeAndErrorPayload() {
-        val processor = JsonProcessor(StubBridge(), JSONObject(), BridgeCall.PlatForm.Web)
+        val processor = JsonProcessor(StubBridge(), JSONObject(), Platform.Web)
         assertEquals(BridgePlatformType.WEB, processor.getPlatformType())
 
         val err = processor.onError(IDLBridgeMethod.INVALID_PARAM, "bad")
@@ -44,7 +46,7 @@ class JsonAndReadableMapProcessorTest {
 
         // Default platform parameter should also be Web.
         val defaulted = JsonProcessor(StubBridge(), JSONObject())
-        assertEquals(BridgeCall.PlatForm.Web, defaulted.platForm)
+        assertEquals(Platform.Web, defaulted.platForm)
     }
 
     @Test

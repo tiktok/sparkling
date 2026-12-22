@@ -4,106 +4,61 @@
 
 package com.tiktok.sparkling.method.protocol
 
-import com.tiktok.sparkling.method.registry.core.IDLBridgeMethod
-import com.tiktok.sparkling.method.registry.api.containsPiperData
 import com.lynx.react.bridge.JavaOnlyMap
 import com.tiktok.sparkling.method.protocol.entity.BridgeCall
 import com.tiktok.sparkling.method.protocol.entity.BridgeResult
-import com.tiktok.sparkling.method.protocol.impl.lifecycle.fe.FeCallMonitorModel
 import com.tiktok.sparkling.method.protocol.impl.monitor.MonitorEntity
 import com.tiktok.sparkling.method.protocol.interfaces.IBridgeLifeClient
 import com.tiktok.sparkling.method.protocol.interfaces.ShouldHandleBridgeCallResultModel
 import com.tiktok.sparkling.method.protocol.utils.BridgeConstants
 import com.tiktok.sparkling.method.protocol.utils.BridgeConverter
+import org.json.JSONObject
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
+ * The life client a container holds: it passes every callback on to the clients registered with it,
+ * in registration order, and lets the first client that refuses a call decide its result.
+ *
+ * A client is registered at most once, and a client may register while the list is being visited.
+ * Each call's result is also reported to the container's [BridgeContext.bridgeMonitors].
  */
 class DefaultBridgeLifeClientImp(
     bridgeContext: BridgeContext,
 ) : IBridgeLifeClient() {
-    private var bridgeLifeClients = ArrayList<IBridgeLifeClient>()
+    private val bridgeLifeClients = CopyOnWriteArrayList<IBridgeLifeClient>()
+
+    /**
+     * The registered clients in registration order, for a host that has to visit them itself.
+     *
+     * TikTok does, for [shouldHandleBridgeCall]: it reports which client refused a call by an id
+     * this base type does not have.
+     */
+    val registeredClients: List<IBridgeLifeClient>
+        get() = bridgeLifeClients
 
     fun registerIBridgeLifeClient(bridgeLifeClient: IBridgeLifeClient) {
-        bridgeLifeClients.add(bridgeLifeClient)
+        bridgeLifeClients.addIfAbsent(bridgeLifeClient)
     }
 
     override fun shouldHandleBridgeCall(
         call: BridgeCall,
         bridgeContext: BridgeContext,
     ): ShouldHandleBridgeCallResultModel {
-        // call other lifeClient
         bridgeLifeClients.forEach {
             val currentHandleModel = it.shouldHandleBridgeCall(call, bridgeContext)
             if (!currentHandleModel.shouldHandleBridgeCall) {
-                // TODO
+                return currentHandleModel
             }
         }
         return ShouldHandleBridgeCallResultModel(true, null)
     }
 
     override fun onBridgeCalledStart(
-        bridgeCall: BridgeCall,
+        call: BridgeCall,
         bridgeContext: BridgeContext,
     ) {
-        val endConvertParamsTime = System.currentTimeMillis()
-        bridgeCall.jsbSDKErrorReportModel.apply {
-            setJsbBridgeSdk("SparklingBridge")
-            setJsbUrl(bridgeCall.url)
-            setJsbMethodName(bridgeCall.bridgeName)
-            setJsbEngine(bridgeCall.jsbEngine)
-            when (bridgeCall.platform) {
-                BridgeCall.PlatForm.Web -> Unit
-
-                // TODO: Web related abilities will implement later
-                BridgeCall.PlatForm.Lynx -> setView(bridgeCall.context.lynxView)
-
-                else -> Unit
-            }
-        }
-
-        bridgeCall.feCallMonitorModel.view = bridgeContext.lynxView
-        bridgeCall.feCallMonitorModel.jsbNativeCallStart = System.currentTimeMillis()
-        bridgeCall.feCallMonitorModel.bridgeName = bridgeCall.bridgeName
-        bridgeCall.feCallMonitorModel.containerID = bridgeContext.containerId
-
-        when (bridgeCall.platform) {
-            BridgeCall.PlatForm.Web -> {
-                // TODO: Web related abilities will implement later
-            }
-
-            else -> {
-                (bridgeCall.params as? JavaOnlyMap)?.let { params ->
-                    (params?.getMap("data") ?: params)
-                        .getMap(FeCallMonitorModel._JSB_CALLER_INFO)
-                        ?.asHashMap()
-                        ?.forEach {
-                            bridgeCall.feCallMonitorModel.addCategory(
-                                "${FeCallMonitorModel.CALLER_PREFIX}${it.key}",
-                                it.value,
-                            )
-                        }
-                    (params?.getMap("data") ?: params)
-                        .getMap(FeCallMonitorModel._JSB_PERF_METRICS)
-                        ?.asHashMap()
-                        ?.let {
-                            it.get(FeCallMonitorModel.JSB_FUNC_CALL_START).let {
-                                if (it is Long) {
-                                    bridgeCall.feCallMonitorModel.jsbFuncCallStart = it
-                                }
-                            }
-                            it.get(FeCallMonitorModel.JSB_FUNC_CALL_END).let {
-                                if (it is Long) {
-                                    bridgeCall.feCallMonitorModel.jsbFuncCallEnd = it
-                                }
-                            }
-                        }
-                }
-            }
-        }
-
-        // call other lifeClient
         bridgeLifeClients.forEach {
-            it.onBridgeCalledStart(bridgeCall, bridgeContext)
+            it.onBridgeCalledStart(call, bridgeContext)
         }
     }
 
@@ -111,7 +66,6 @@ class DefaultBridgeLifeClientImp(
         call: BridgeCall?,
         bridgeContext: BridgeContext,
     ) {
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeImplHandleStart(call, bridgeContext)
         }
@@ -121,7 +75,6 @@ class DefaultBridgeLifeClientImp(
         call: BridgeCall?,
         bridgeContext: BridgeContext,
     ) {
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeImplHandleEnd(call, bridgeContext)
         }
@@ -132,18 +85,6 @@ class DefaultBridgeLifeClientImp(
         call: BridgeCall,
         mContext: BridgeContext,
     ) {
-        when (call.platform) {
-            BridgeCall.PlatForm.Web -> {
-                // TODO
-            }
-
-            BridgeCall.PlatForm.Lynx -> {
-            }
-
-            else -> {}
-        }
-
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeCallbackCallStart(result, call, mContext)
         }
@@ -153,93 +94,25 @@ class DefaultBridgeLifeClientImp(
         result: BridgeResult,
         call: BridgeCall,
     ) {
-        when (call.platform) {
-            BridgeCall.PlatForm.Web -> {
-                // TODO
-            }
-
-            BridgeCall.PlatForm.Lynx -> {
-                call.lynxCallbackMap?.let { map ->
-                    val monitor =
-                        MonitorEntity().apply {
-                            name = call?.bridgeName
-                            url = call?.url
-                            beginTime = call?.timestamp
-                            endTime = System.currentTimeMillis()
-                            if (map.hasKey("code")) {
-                                val code = map.getInt("code", IDLBridgeMethod.UNKNOWN_ERROR)
-                                if (code != IDLBridgeMethod.UNKNOWN_ERROR) this.code = code
-                            }
-                            message = map.getString("msg", "")
-
-                            rawResult =
-                                BridgeConverter.revertJavaOnlyMap2JSONObject(map).apply {
-                                    put("usePiperData", map.containsPiperData())
-                                    put("bridgeCallThreadType", call.bridgeCallThreadType)
-                                }
-                            call.params?.let {
-                                rawRequest =
-                                    BridgeConverter.revertJavaOnlyMap2JSONObject(call.params as JavaOnlyMap)
-                            }
-                            hitBusinessHandler = call?.hitBusinessHandler ?: false
-                            nameSpace = call?.nameSpace
-                            isRunInMainThread = call.isInMainThread
-                        }
-                    if (monitor.code == BridgeConstants.BRIDGE_CALL_SUCCESS) {
-                        call.context.monitor.forEach {
-                            it.onBridgeResolved(monitor)
-                        }
-                    } else {
-                        call.context.monitor.forEach {
-                            it.onBridgeRejected(monitor)
-                        }
-                        call.jsbSDKErrorReportModel.apply {
-                            setJsbErrorCode(monitor.code)
-                            putJsbExtension("error_message", monitor.message)
-                            putJsbExtension("bridgeCallThreadType", call.bridgeCallThreadType)
-                        }
-                        call.jsbSDKErrorReportModel.reportJSBErrorModel(call.context.errorReportModel)
-                    }
-                }
-            }
-
-            else -> {}
-        }
-
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeCallbackInvokeStart(result, call)
         }
-
-        call.feCallMonitorModel.jsbCallbackStart = System.currentTimeMillis()
+        notifyBridgeMonitors(result, call)
     }
 
     override fun onBridgeCalledEnd(
         call: BridgeCall,
         bridgeContext: BridgeContext,
     ) {
-        when (call.platform) {
-            BridgeCall.PlatForm.Web -> {
-                // TODO
-            }
-
-            else -> {}
-        }
-
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeCalledEnd(call, bridgeContext)
         }
-        call.feCallMonitorModel.jsbCallbackEnd = System.currentTimeMillis()
-        call.feCallMonitorModel.reportFeCallInfo()
     }
 
-    // Event
     override fun onBridgeEventStart(
         eventName: String,
         data: Any?,
     ) {
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeEventStart(eventName, data)
         }
@@ -249,9 +122,57 @@ class DefaultBridgeLifeClientImp(
         eventName: String,
         data: Any?,
     ) {
-        // call other lifeClient
         bridgeLifeClients.forEach {
             it.onBridgeEventEnd(eventName, data)
         }
+    }
+
+    private fun notifyBridgeMonitors(
+        result: BridgeResult,
+        call: BridgeCall,
+    ) {
+        val monitors = call.context.bridgeMonitors
+        if (monitors.isEmpty()) {
+            return
+        }
+        val json = result.toJSONObject()
+        val entity =
+            MonitorEntity().apply {
+                name = call.bridgeName
+                url = call.url
+                beginTime = call.timestamp
+                endTime = System.currentTimeMillis()
+                code = json.opt("code") as? Int
+                message = json.optString("msg")
+                rawResult = json
+                rawRequest = call.invocationJson
+                    ?: rawRequestOrNull(call.rawReq)
+                    ?: lynxParamsToJson(call.params)
+                hitBusinessHandler = call.hitBusinessHandler
+                nameSpace = call.nameSpace
+                isRunInMainThread = call.isInMainThread
+            }
+        val resolved = entity.code == BridgeConstants.BRIDGE_CALL_SUCCESS
+        monitors.forEach { monitor ->
+            runCatching {
+                if (resolved) {
+                    monitor.onBridgeResolved(entity)
+                } else {
+                    monitor.onBridgeRejected(entity)
+                }
+            }
+        }
+    }
+
+    private fun rawRequestOrNull(rawReq: String): JSONObject? {
+        if (rawReq.isEmpty()) {
+            return null
+        }
+        return runCatching { JSONObject(rawReq) }.getOrNull()
+    }
+
+    private fun lynxParamsToJson(params: Any?): JSONObject? {
+        val map = params as? JavaOnlyMap ?: return null
+        return BridgeConverter.revertJavaOnlyMap2JSONObject(map)
     }
 }

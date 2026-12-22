@@ -4,23 +4,39 @@
 
 package com.tiktok.sparkling.method.registry.api.processor
 
-import com.tiktok.sparkling.method.registry.api.Utils
-import com.lynx.react.bridge.ReadableArray
-import com.lynx.react.bridge.ReadableMap
 import com.tiktok.sparkling.method.registry.core.IDLAnnotationData
 import com.tiktok.sparkling.method.registry.core.IDLAnnotationModel
 import com.tiktok.sparkling.method.registry.core.IDLParamField
 import com.tiktok.sparkling.method.registry.core.annotation.DefaultType
-import com.tiktok.sparkling.method.registry.core.exception.IllegalInputParamException
+import com.tiktok.sparkling.method.registry.api.Utils
 import com.tiktok.sparkling.method.registry.core.model.idl.IDLMethodBaseModel
+import com.lynx.react.bridge.ReadableArray
+import com.lynx.react.bridge.ReadableMap
+import com.tiktok.sparkling.method.registry.core.exception.IllegalInputParamException
 import org.json.JSONObject
 import java.lang.reflect.Proxy
+import kotlin.reflect.KClass
 
 /**
+ * @author txr
  * @since 2021/10/13
  * @desc
+ *
+ * Binds a Lynx map through what the annotation cache holds for a method.
+ *
+ * Deviation from open source: a class rather than an object, so that each
+ * [LynxPlatformDataProcessor] passes in its own rules instead of a host replacing global ones.
+ *
+ * @param isDefaultNestedType whether a field's nested type is the "no nested model" sentinel.
+ * @param convertValue turns a value that is not a nested model into a plain one.
  */
-object LynxDataProcessorForMap {
+class LynxDataProcessorForMap(
+    private val isDefaultNestedType: (KClass<out IDLMethodBaseModel>) -> Boolean = {
+        it == IDLMethodBaseModel.Default::class
+    },
+    private val convertValue: (Any?) -> Any? = Utils::getValue,
+) {
+    /** Validates and converts raw Lynx map parameters into a bridge parameter map. */
     fun getJavaOnlyMapParams(
         params: HashMap<String, Any>,
         clazz: IDLAnnotationData,
@@ -65,10 +81,14 @@ object LynxDataProcessorForMap {
                 proxyValue(annotation?.nestedClassType?.java, (value as ReadableMap).toHashMap(), data)
             } else if (isNestListClass(value, annotation)) {
                 (value as List<*>).map {
-                    proxyValue(annotation?.nestedClassType?.java, (it as ReadableMap).toHashMap(), data)
+                    if (it is ReadableMap) {
+                        proxyValue(annotation?.nestedClassType?.java, (it as ReadableMap).toHashMap(), data)
+                    } else {
+                        convertValue(it)
+                    }
                 }
             } else {
-                Utils.getValue(value)
+                convertValue(value)
             }
         return result
     }
@@ -77,7 +97,9 @@ object LynxDataProcessorForMap {
         classMap: IDLAnnotationModel,
         params: HashMap<String, Any>,
     ) {
-        // Check value.
+        /*
+         * check value
+         */
         classMap.stringModel.forEach {
             val field = it.key
             val method = it.value
@@ -169,18 +191,20 @@ object LynxDataProcessorForMap {
     private fun isNestClass(
         value: Any?,
         annotation: IDLParamField?,
-    ) = value is Map<*, *> && annotation?.nestedClassType != IDLMethodBaseModel.Default::class
+    ) = value is Map<*, *> && annotation?.nestedClassType?.let { !isDefaultNestedType(it) } ?: true
 
     private fun isNestListClass(
         value: Any?,
         annotation: IDLParamField?,
-    ) = value is List<*> && annotation?.nestedClassType != IDLMethodBaseModel.Default::class
+    ) = value is List<*> && annotation?.nestedClassType?.let { !isDefaultNestedType(it) } ?: true
 
     private fun preCheck(
         classMap: IDLAnnotationModel?,
         map: HashMap<String, Any>,
     ): IDLAnnotationModel? {
-        // Init default value.
+        /*
+         * init default value
+         */
         if (classMap == null) return null
         classMap.stringModel.filter { map[it.key] == null && it.value.defaultValue.type != DefaultType.NONE }.forEach {
             val idlParamField = it.value
@@ -221,15 +245,17 @@ object LynxDataProcessorForMap {
         val stringModel = model.stringModel
         return stringModel.mapValues {
             val value = map[it.value.keyPath]
-            // Init default value.
+            /*
+             * init default value
+             */
             if (value == null && it.value.defaultValue.type != DefaultType.NONE) {
                 val defaultValue = parseStringByReturnType(it.value.returnType, it.value)
                 map[it.value.keyPath] = defaultValue
             }
 
-            if (it.value.nestedClassType != IDLMethodBaseModel.Default::class && value is ReadableMap) {
+            if (!isDefaultNestedType(it.value.nestedClassType) && value is ReadableMap) {
                 getMapWithDefault(value.toHashMap(), data.models[it.value.nestedClassType.java]!!, data)
-            } else if (it.value.nestedClassType != IDLMethodBaseModel.Default::class && value is ReadableArray) {
+            } else if (!isDefaultNestedType(it.value.nestedClassType) && value is ReadableArray) {
                 value.toArrayList().map { v -> getMapWithDefault((v as ReadableMap).toHashMap(), data.models[it.value.nestedClassType.java]!!, data) }
             } else {
                 map[it.value.keyPath]

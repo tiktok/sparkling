@@ -5,9 +5,12 @@ package com.tiktok.sparkling.playground
 
 import android.app.Application
 import com.tiktok.sparkling.hybridkit.config.SparklingHybridConfig
+import com.tiktok.sparkling.hybridkit.config.SparklingLynxConfig
 
 interface PlaygroundDebugHooks {
     fun onApplicationCreate(application: Application)
+
+    fun configureLynxConfig(builder: SparklingLynxConfig.Builder) {}
 
     fun configureHybridConfig(builder: SparklingHybridConfig.Builder)
 }
