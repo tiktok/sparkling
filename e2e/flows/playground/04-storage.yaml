@@ -8,12 +8,12 @@ tags:
     visible: "Open Page"
     timeout: 30000
 - scrollUntilVisible:
-    element: "setItem / getItem"
+    element: "setItem / getItem / removeItem"
     direction: DOWN
     speed: 65
     timeout: 40000
     visibilityPercentage: 80
-- tapOn: "setItem / getItem"
+- tapOn: "setItem / getItem / removeItem"
 - extendedWaitUntil:
     visible: "Store a key-value pair.*"
     timeout: 20000
