@@ -1,7 +1,7 @@
 name: Publish iOS Pods
 description: >
   Build iOS pod artifacts, upload zips to GitHub Release,
-  and publish each pod to CocoaPods trunk in dependency order.
+  and publish the podspecs to the pod-specs branch.
 
 inputs:
   version:
@@ -10,11 +10,8 @@ inputs:
   is_rc:
     description: Whether this is a release candidate ('true' or 'false')
     required: true
-  cocoapods_trunk_token:
-    description: CocoaPods trunk authentication token
-    required: true
   github_token:
-    description: GitHub token for uploading release assets
+    description: GitHub token for uploading release assets and pushing the pod-specs branch
     required: true
 
 runs:
@@ -93,8 +90,8 @@ runs:
           gh release edit "$TAG" --draft=false --target "$TARGET_SHA"
         fi
 
-    - name: Publish pods to CocoaPods trunk
+    - name: Publish podspecs to the pod-specs branch
       shell: bash
       env:
-        COCOAPODS_TRUNK_TOKEN: ${{ inputs.cocoapods_trunk_token }}
+        GITHUB_TOKEN: ${{ inputs.github_token }}
       run: python3 scripts/publish_ios_cocoapods.py ${{ inputs.version }} --artifacts-dir dist/ios

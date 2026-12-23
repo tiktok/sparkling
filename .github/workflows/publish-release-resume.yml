@@ -27,7 +27,7 @@ on:
         default: false
         type: boolean
       publish_ios:
-        description: Run full iOS publish (build all pods + upload to GitHub Release + push to CocoaPods trunk)
+        description: Run full iOS publish (build all pods + upload to GitHub Release + push to the pod-specs branch)
         required: true
         default: false
         type: boolean
@@ -135,7 +135,7 @@ jobs:
           signing_key: ${{ secrets.SIGNING_KEY }}
 
   preflight-darwin-auth:
-    name: Preflight CocoaPods auth
+    name: Preflight iOS Specs auth
     runs-on: macos-latest
     needs: prepare
     if: ${{ github.event.inputs.publish_ios == 'true' || github.event.inputs.publish_template == 'true' }}
@@ -145,11 +145,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify CocoaPods auth
+      - name: Verify iOS Specs auth
         uses: ./.github/actions/preflight-registry-auth
         with:
           publish_ios: ${{ github.event.inputs.publish_ios }}
-          cocoapods_trunk_token: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
 
   publish-typescript:
     name: Resume NPM Packages
@@ -267,7 +267,6 @@ jobs:
         with:
           version: ${{ needs.prepare.outputs.version }}
           is_rc: ${{ needs.prepare.outputs.is_rc }}
-          cocoapods_trunk_token: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
   # Verify jobs are independent toggles: they assume the npm/Maven/CocoaPods

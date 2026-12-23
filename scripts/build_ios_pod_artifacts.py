@@ -41,13 +41,13 @@ def die(msg):     print(f"{RED}[ERROR]{NC}   {msg}", file=sys.stderr); sys.exit(
 GITHUB_RELEASES_BASE = "https://github.com/tiktok/sparkling/releases/download"
 CONFIG_FILE = Path(__file__).parent / "ios_pods.json"
 
-_PODSPEC_VERSION_RE = re.compile(r's\.version\s*=\s*"[^"]*"')
+_PODSPEC_VERSION_RE = re.compile(r"""s\.version\s*=\s*(["'])[^"']*\1""")
 
+# Package.swift must ship: the SparklingMethod prepare_command builds its macro
+# plugin with `swift build` on the installing machine.
 ZIP_EXCLUDE_FILES = {
     ".DS_Store",
     ".gitignore",
-    "Package.swift",
-    "Package.resolved",
     "README.md",
 }
 ZIP_EXCLUDE_DIRS  = {"__MACOSX", ".swiftpm"}

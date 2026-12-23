@@ -181,12 +181,12 @@ update_ios_versions() {
     while IFS= read -r podspec_path; do
         local rel_path current_version
         rel_path="${podspec_path#"$PROJECT_ROOT"/}"
-        current_version=$(grep -o 's\.version.*=.*"[^"]*"' "$podspec_path" | head -1 | sed 's/.*"\([^"]*\)".*/\1/')
+        current_version=$(sed -nE "s/^ *s\.version *= *['\"]([^'\"]*)['\"].*/\1/p" "$podspec_path" | head -1)
 
         if [ "$DRY_RUN" = true ]; then
             print_info "[DRY RUN] Would update $rel_path: $current_version -> $VERSION"
         else
-            sedi "s/s\.version.*=.*\"[^\"]*\"/s.version        = \"$VERSION\"/" "$podspec_path"
+            sedi "s/s\.version *= *['\"][^'\"]*['\"]/s.version        = \"$VERSION\"/" "$podspec_path"
             print_success "Updated $rel_path: $current_version -> $VERSION"
         fi
     done < <(list_ios_podspecs)
@@ -251,7 +251,7 @@ update_template_dependencies() {
     fi
 
     print_info ""
-    print_info "iOS Podfile pins Sparkling pod versions directly (from CocoaPods trunk) and is updated by this script."
+    print_info "iOS Podfile pins Sparkling pod versions directly (from the pod-specs branch) and is updated by this script."
     print_info "After version bump, run: cd template/sparkling-app-template/ios && pod install --repo-update"
 }
 
@@ -325,7 +325,7 @@ verify_current_versions() {
     print_info "iOS podspec versions:"
     while IFS= read -r podspec_path; do
         local current_version rel_path
-        current_version=$(grep -o 's\.version.*=.*"[^"]*"' "$podspec_path" | head -1 | sed 's/.*"\([^"]*\)".*/\1/')
+        current_version=$(sed -nE "s/^ *s\.version *= *['\"]([^'\"]*)['\"].*/\1/p" "$podspec_path" | head -1)
         rel_path="${podspec_path#"$PROJECT_ROOT"/}"
         echo "  $rel_path: $current_version"
     done < <(list_ios_podspecs)

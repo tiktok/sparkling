@@ -44,17 +44,21 @@ class CocoaPodsCdnTest(unittest.TestCase):
         self.assertEqual(captured["user_agent"], "CocoaPods/1.16.2")
         self.assertEqual(captured["timeout"], 30)
 
-    def test_cocoapods_cdn_spec_url_uses_md5_sharded_path(self):
+    def test_cocoapods_cdn_spec_url(self):
         self.assertEqual(
             verify_template.cocoapods_cdn_spec_url("SparklingMethod", "2.1.0-rc.26"),
-            "https://cdn.cocoapods.org/Specs/0/e/8/SparklingMethod/2.1.0-rc.26/SparklingMethod.podspec.json",
+            "https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/Specs/SparklingMethod/2.1.0-rc.26/SparklingMethod.podspec.json",
         )
 
-    def test_cocoapods_cdn_versions_url_uses_md5_sharded_path(self):
+    def test_cocoapods_cdn_versions_url(self):
         self.assertEqual(
-            verify_template.cocoapods_cdn_versions_url("SparklingMethod"),
-            "https://cdn.cocoapods.org/all_pods_versions_0_e_8.txt",
+            verify_template.cocoapods_cdn_versions_url(),
+            "https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/all_pods_versions.txt",
         )
+
+    def test_template_podfile_uses_configured_specs_source(self):
+        podfile = (verify_template.TEMPLATE_DIR / "ios" / "Podfile").read_text()
+        self.assertIn(f"source '{verify_template.COCOAPODS_CDN_ROOT}/'", podfile)
 
     def test_cdn_spec_ready_requires_template_sparkling_method_subspecs(self):
         spec_json = {

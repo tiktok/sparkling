@@ -107,7 +107,7 @@ jobs:
           signing_key: ${{ secrets.SIGNING_KEY }}
 
   preflight-darwin-auth:
-    name: Preflight CocoaPods auth
+    name: Preflight iOS Specs auth
     runs-on: macos-latest
     needs: prepare
     environment:
@@ -116,11 +116,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify CocoaPods auth
+      - name: Verify iOS Specs auth
         uses: ./.github/actions/preflight-registry-auth
         with:
           publish_ios: 'true'
-          cocoapods_trunk_token: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
 
   # ──────────────────────────────────────────────────────────────
   # Step 2: Publish Android and npm packages in parallel
@@ -333,7 +333,7 @@ jobs:
   # Step 2c: Publish iOS pods
   #   Runs in parallel with npm and Android publishing.
   #   Composite action: build artifacts → upload to GitHub Release
-  #   → publish to CocoaPods trunk (all in one runner, no artifact
+  #   → publish to the pod-specs branch (all in one runner, no artifact
   #   upload/download needed between steps).
   # ──────────────────────────────────────────────────────────────
   publish-ios:
@@ -363,14 +363,13 @@ jobs:
         with:
           version: ${{ needs.prepare.outputs.version }}
           is_rc: ${{ needs.prepare.outputs.is_rc }}
-          cocoapods_trunk_token: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
   # ──────────────────────────────────────────────────────────────
   # Step 3b: Verify app template on iOS (mac runner)
   #   Scaffolds a fresh project from the local template with the
   #   freshly built create-sparkling-app CLI and runs `pnpm run:ios`,
-  #   so the pods published to CocoaPods trunk are exercised end-to-end.
+  #   so the pods published to the pod-specs branch are exercised end-to-end.
   #   The Podfile.lock resolved here is uploaded as an artifact so the
   #   publish-template job can ship and commit it.
   # ──────────────────────────────────────────────────────────────
@@ -629,7 +628,7 @@ jobs:
             - `com.tiktok.sparkling:sparkling-method`
             - `com.tiktok.sparkling:sparkling-debug-tool`
           - **iOS** (`template/sparkling-app-template/ios/`):
-            - `Podfile` — all Sparkling pods (`Sparkling`, `SparklingMethod`, `Sparkling-DebugTool`, `Sparkling-Router`) pinned to release version from CocoaPods trunk
+            - `Podfile` — all Sparkling pods (`Sparkling`, `SparklingMethod`, `Sparkling-DebugTool`, `Sparkling-Router`) pinned to release version from the pod-specs branch
             - `Podfile.lock` — regenerated and verified by the iOS template verification job
           - **Root & SDK versions** aligned
 
