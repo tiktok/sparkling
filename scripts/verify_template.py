@@ -19,7 +19,6 @@ copied back into the repo so the publish job can ship and commit it.
 """
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
@@ -34,7 +33,8 @@ CLI_DIR = REPO_ROOT / "packages" / "create-sparkling-app"
 CLI_ENTRY = CLI_DIR / "dist" / "index.js"
 IOS_PODS_CONFIG = REPO_ROOT / "scripts" / "ios_pods.json"
 COCOAPODS_USER_AGENT = "CocoaPods/1.16.2"
-COCOAPODS_CDN_ROOT = "https://cdn.cocoapods.org"
+_IOS_SPECS = json.loads((REPO_ROOT / "scripts" / "ios_specs.json").read_text())
+COCOAPODS_CDN_ROOT = f"https://raw.githubusercontent.com/{_IOS_SPECS['repository']}/{_IOS_SPECS['branch']}"
 COCOAPODS_CDN_BASE = f"{COCOAPODS_CDN_ROOT}/Specs"
 
 # npm packages the scaffolded project installs at the release version.
@@ -118,19 +118,12 @@ def read_json_url(url):
     return json.loads(read_url(url))
 
 
-def cocoapods_cdn_shard(pod):
-    digest = hashlib.md5(pod.encode("utf-8")).hexdigest()
-    return digest[0], digest[1], digest[2]
-
-
 def cocoapods_cdn_spec_url(pod, version):
-    shard = cocoapods_cdn_shard(pod)
-    return f"{COCOAPODS_CDN_BASE}/{shard[0]}/{shard[1]}/{shard[2]}/{pod}/{version}/{pod}.podspec.json"
+    return f"{COCOAPODS_CDN_BASE}/{pod}/{version}/{pod}.podspec.json"
 
 
-def cocoapods_cdn_versions_url(pod):
-    shard = cocoapods_cdn_shard(pod)
-    return f"{COCOAPODS_CDN_ROOT}/all_pods_versions_{shard[0]}_{shard[1]}_{shard[2]}.txt"
+def cocoapods_cdn_versions_url():
+    return f"{COCOAPODS_CDN_ROOT}/all_pods_versions.txt"
 
 
 def cocoapods_cdn_index_has_version(index_text, pod, version):
@@ -166,7 +159,7 @@ def cocoapods_cdn_spec_ready(pod, version, fetch_json=read_json_url, fetch_text=
         if missing_subspecs:
             return False, f"{pod} CDN spec missing subspec(s): {', '.join(missing_subspecs)}"
 
-    versions_url = cocoapods_cdn_versions_url(pod)
+    versions_url = cocoapods_cdn_versions_url()
     try:
         versions_index = fetch_text(versions_url)
     except Exception as err:
@@ -251,28 +244,6 @@ def wait_for_cocoapods_cdn(version, attempts=120, delay=30):
     raise SystemExit("::error::CocoaPods CDN podspecs unavailable")
 
 
-def wait_for_trunk(version, attempts=20, delay=30):
-    section("Waiting for iOS pods on CocoaPods trunk")
-    pods = [entry["pod_name"] for entry in json.loads(IOS_PODS_CONFIG.read_text())]
-    missing = []
-    for pod in pods:
-        found = False
-        for i in range(1, attempts + 1):
-            rc, out = capture(["bundle", "exec", "pod", "trunk", "info", pod], cwd=REPO_ROOT)
-            if rc == 0 and version in out:
-                log(f"  trunk ok: {pod} {version} (after {i} check(s))")
-                found = True
-                break
-            log(f"  waiting for {pod} {version}... ({i}/{attempts}, next check in {delay}s)")
-            time.sleep(delay)
-        if not found:
-            log(f"::error::{pod} {version} not found on CocoaPods trunk after {attempts * delay}s")
-            missing.append(pod)
-    if missing:
-        raise SystemExit("::error::CocoaPods trunk pods unavailable")
-    wait_for_cocoapods_cdn(version)
-
-
 # ──────────────────────────────────────────────────────────────
 # Build the CLI and scaffold a fresh project from the local template
 # ──────────────────────────────────────────────────────────────
@@ -345,7 +316,7 @@ def retry(label, attempts, attempt_fn):
 
 def verify_ios(version, workspace_dir, podfile_lock_out):
     wait_for_npm(version)
-    wait_for_trunk(version)
+    wait_for_cocoapods_cdn(version)
     project = scaffold(workspace_dir)
     podfile_lock = project / "ios" / "Podfile.lock"
 

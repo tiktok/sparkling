@@ -7,6 +7,9 @@
 ## 依赖（CocoaPods）
 
 ```ruby
+source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
+source 'https://cdn.cocoapods.org/'
+
 pod 'Sparkling', '2.0.0'
 pod 'SparklingMacro', '2.0.0'
 ```

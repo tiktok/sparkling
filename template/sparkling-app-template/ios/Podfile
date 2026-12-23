@@ -1,6 +1,7 @@
 platform :ios, '15.0'
 
 source 'https://cdn.cocoapods.org/'
+source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 
 use_modular_headers!
 

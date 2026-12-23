@@ -1,5 +1,5 @@
 name: Preflight Registry Auth
-description: Verify npm registry connectivity and optionally Maven Central credentials.
+description: Verify npm registry connectivity and optionally Maven Central and pod-specs branch write access.
 
 inputs:
   publish_android:
@@ -22,11 +22,11 @@ inputs:
     description: GPG signing key
     required: false
   publish_ios:
-    description: Whether to verify CocoaPods trunk token ('true' or 'false')
+    description: Whether to verify pod-specs branch access ('true' or 'false')
     required: true
     default: 'false'
-  cocoapods_trunk_token:
-    description: CocoaPods trunk authentication token
+  github_token:
+    description: GitHub token used to push the pod-specs branch
     required: false
 
 runs:
@@ -109,30 +109,9 @@ runs:
             ;;
         esac
 
-    - name: Setup Ruby
-      if: ${{ inputs.publish_ios == 'true' }}
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: '3.2.6'
-
-    - name: Install CocoaPods
-      if: ${{ inputs.publish_ios == 'true' }}
-      shell: bash
-      run: bundle install
-
-    - name: Verify CocoaPods trunk token
+    - name: Verify write access to the pod-specs branch
       if: ${{ inputs.publish_ios == 'true' }}
       shell: bash
       env:
-        COCOAPODS_TRUNK_TOKEN: ${{ inputs.cocoapods_trunk_token }}
-      run: |
-        if [ -z "$COCOAPODS_TRUNK_TOKEN" ]; then
-          echo "::error::COCOAPODS_TRUNK_TOKEN secret is missing or empty."
-          exit 1
-        fi
-        COCOAPODS_TRUNK_TOKEN=$COCOAPODS_TRUNK_TOKEN bundle exec pod trunk me >/tmp/pod_trunk_me.txt 2>&1 || {
-          cat /tmp/pod_trunk_me.txt
-          echo "::error::bundle exec pod trunk me failed. Check COCOAPODS_TRUNK_TOKEN validity."
-          exit 1
-        }
-        echo "✅ CocoaPods trunk token is valid"
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: python3 scripts/publish_ios_cocoapods.py --check-auth

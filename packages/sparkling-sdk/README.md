@@ -28,6 +28,9 @@ dependencies {
 Add to your `Podfile`:
 
 ```ruby
+source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
+source 'https://cdn.cocoapods.org/'
+
 pod 'Sparkling'  # Uses latest version
 pod 'SparklingMacro'  # Required for SPKExecuteAllPrepareBootTask and macro registration
 ```
