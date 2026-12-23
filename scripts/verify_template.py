@@ -53,7 +53,7 @@ MAVEN_ARTIFACTS = [
 ]
 
 REQUIRED_CDN_SUBSPECS = {
-    "SparklingMethod": {"Core", "Lynx", "DIProvider", "Debug"},
+    "SparklingMethod": {"Core", "Lynx", "Macros"},
 }
 
 IOS_VERIFY_RUN_COMMAND = ["pnpm", "exec", "sparkling-app-cli", "run:ios", "--copy", "--pod-repo-update"]

@@ -20,12 +20,16 @@ final class SparklingGoUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testStarterNavigation() {
         let app = XCUIApplication()
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        let open = app.staticTexts["Open second page"]
+        XCTAssertTrue(open.waitForExistence(timeout: 20))
+        open.tap()
+        XCTAssertTrue(app.staticTexts["This is the second page"].waitForExistence(timeout: 10))
+        app.staticTexts["Close"].tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["This is the second page"].exists)
     }
 
     @MainActor

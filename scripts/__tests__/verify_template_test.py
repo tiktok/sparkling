@@ -63,8 +63,7 @@ class CocoaPodsCdnTest(unittest.TestCase):
             "subspecs": [
                 {"name": "Core"},
                 {"name": "Lynx"},
-                {"name": "DIProvider"},
-                {"name": "Debug"},
+                {"name": "Macros"},
             ],
         }
 
@@ -84,8 +83,7 @@ class CocoaPodsCdnTest(unittest.TestCase):
             "subspecs": [
                 {"name": "Core"},
                 {"name": "Lynx"},
-                {"name": "DIProvider"},
-                {"name": "Debug"},
+                {"name": "Macros"},
             ],
         }
 
@@ -117,7 +115,7 @@ class CocoaPodsCdnTest(unittest.TestCase):
         )
 
         self.assertFalse(ready)
-        self.assertIn("DIProvider", reason)
+        self.assertIn("Macros", reason)
 
     def test_wait_for_cocoapods_cdn_polls_pending_pods_together(self):
         calls = []
