@@ -138,9 +138,10 @@ post_integrate do |installer|
         target.source_build_phase.files.each do |file|
           next unless File.basename(file.file_ref&.path.to_s) == 'LynxVersion.m'
           file.settings ||= {}
-          flag = "-DLynx_POD_VERSION='@\"#{version}\"'"
-          flags = file.settings['COMPILER_FLAGS'].to_s
-          file.settings['COMPILER_FLAGS'] = "#{flags} #{flag}" unless flags.include?('Lynx_POD_VERSION')
+          # Lynx before 4.3 always strips the five-character app ID prefix.
+          flag = "-DLynx_POD_VERSION='@\"9999_#{version}\"'"
+          flags = file.settings['COMPILER_FLAGS'].to_s.sub(/-DLynx_POD_VERSION=\S+/, '').rstrip
+          file.settings['COMPILER_FLAGS'] = "#{flags} #{flag}".strip
         end
       end
       target.build_configurations.each do |config|
