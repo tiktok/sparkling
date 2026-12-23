@@ -120,32 +120,13 @@ post_install do |installer|
   project.save
 end
 
-# CocoaPods skips prepare_command for local development pods.
-def local_sparkling_method(installer)
-  dep = installer.podfile.dependencies.find { |d| d.root_name == 'SparklingMethod' }
-  path = dep&.external_source&.[](:path)
-  File.expand_path(path, __dir__) if path
-end
-
-pre_install do |installer|
-  if (root = local_sparkling_method(installer))
-    system('bash', File.join(root, 'Scripts/build_cocoapods_macro.sh')) || abort('Failed to build SparklingMethodMacroPlugin')
-  end
-end
-
 # Xcode 27 requires iOS 15 or later, including dependency resource bundles.
 # Update the saved projects so this also covers incremental pod installations.
 post_integrate do |installer|
-  method_root = local_sparkling_method(installer)
   Dir.glob(File.join(__dir__, 'Pods', '*.xcodeproj')).each do |path|
     project = Xcodeproj::Project.open(path)
     project.targets.each do |target|
       target.build_configurations.each do |config|
-        if method_root && ['Sparkling-Router', 'Sparkling-Storage', 'Sparkling-Media'].include?(target.name)
-          config.build_settings['SPK_METHOD_MACRO_PLUGIN'] = File.expand_path(
-            'Release/SparklingMethodMacroPlugin', method_root
-          )
-        end
         deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
         if Gem::Version.new(deployment_target || '0') < Gem::Version.new('15.0')
           config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
