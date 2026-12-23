@@ -10,6 +10,8 @@ import com.tiktok.sparkling.Sparkling
 import com.tiktok.sparkling.SparklingContext
 import com.tiktok.sparkling.method.registry.core.utils.JsonUtils
 
+internal const val DEFAULT_MAIN_BUNDLE_SOURCE = "main.lynx.bundle"
+
 class SplashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -23,14 +25,8 @@ class SplashActivity : AppCompatActivity() {
         val initialDataJson = "{ \"initial_data\":$initialData}"
 
         val context = SparklingContext()
-        context.scheme =
-            if (BuildConfig.DEBUG) {
-                val debugScheme = DebugDevUrlSupport.buildMainPageScheme(this)
-                context.sparklingUIProvider = DebugSparklingUiProvider(initialDataJson, debugScheme)
-                debugScheme
-            } else {
-                "hybrid://lynxview_page?bundle=main.lynx.bundle&hide_nav_bar=1&screen_orientation=portrait"
-            }
+        context.scheme = "hybrid://lynxview_page?bundle=$DEFAULT_MAIN_BUNDLE_SOURCE&hide_nav_bar=1&screen_orientation=portrait"
+        (application as SparklingApplication).debugHooks.configureMainPage(this, context, initialDataJson)
         context.withInitData(initialDataJson)
         Sparkling.build(this, context).navigate()
         finish()

@@ -4,6 +4,7 @@
 package com.tiktok.sparkling.playground
 
 import android.app.Application
+import android.content.Context
 import com.lynx.tasm.LynxEnvKey
 import com.lynx.tasm.behavior.Behavior
 import com.lynx.tasm.behavior.LynxContext
@@ -16,6 +17,7 @@ import com.lynx.tasm.behavior.ui.view.UIView
 import com.lynx.tasm.service.ILynxTrailService
 import com.lynx.tasm.service.IServiceProvider
 import com.lynx.tasm.service.LynxServiceCenter
+import com.tiktok.sparkling.SparklingContext
 import com.tiktok.sparkling.debugtool.SparklingDebugTool
 import com.tiktok.sparkling.hybridkit.config.LogConfig
 import com.tiktok.sparkling.hybridkit.config.SparklingHybridConfig
@@ -38,6 +40,16 @@ import com.tiktok.sparkling.playground.e2e.E2EProbeMethods
  * (UiAutomator / Maestro) to inspect and interact with Lynx elements.
  */
 class PlaygroundDebugHooksImpl : PlaygroundDebugHooks {
+    override fun configureMainPage(
+        context: Context,
+        page: SparklingContext,
+        initialDataJson: String,
+    ) {
+        val scheme = DebugDevUrlSupport.buildMainPageScheme(context)
+        page.scheme = scheme
+        page.sparklingUIProvider = DebugSparklingUiProvider(initialDataJson, scheme)
+    }
+
     override fun onApplicationCreate(application: Application) {
         registerDebugAccessibilityTrailService()
         // Debug-only JSB methods exercised by the E2E JSB suite (jsb-suite page).
