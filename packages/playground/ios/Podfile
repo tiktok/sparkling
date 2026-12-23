@@ -2,6 +2,7 @@ platform :ios, '15.0'
 
 use_modular_headers!
 
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://cdn.cocoapods.org/'
 
 plugin 'cocoapods-lynx-library'
@@ -68,18 +69,18 @@ def sparkling_kit
   sparkling_methods
   sparkling_methods_dep
   
-  pod 'Lynx', '3.9.0', :subspecs => [
+  pod 'Lynx', '4.3.0', :subspecs => [
     'Framework',
     'ReleaseResource'
   ]
-  pod 'LynxBase', '3.9.0', :subspecs => ['Framework']
-  pod 'LynxServiceAPI', '3.9.0'
-  pod 'LynxDevtool', '3.9.0', :subspecs => ['Framework']
+  pod 'LynxBase', '4.3.0', :subspecs => ['Framework']
+  pod 'LynxServiceAPI', '4.3.0'
+  pod 'LynxDevtool', '4.3.0', :subspecs => ['Framework']
 
-  pod 'PrimJS', '3.8.0-alpha.6', :subspecs => ['quickjs', 'napi']
-  pod 'XElement', '3.9.0'
+  pod 'PrimJS', '4.3.0', :subspecs => ['quickjs', 'napi']
+  pod 'XElement', '4.3.0'
 
-  pod 'LynxService', '3.9.0', :subspecs => [
+  pod 'LynxService', '4.3.0', :subspecs => [
     'Image',
     'Log',
     'Http',
@@ -148,10 +149,21 @@ pre_install do |_installer|
 end
 
 # Pod projects are saved after post_install, so apply this to their final files.
-post_integrate do |_installer|
+post_integrate do |installer|
   Dir.glob(File.join(__dir__, 'Pods', '*.xcodeproj')).each do |project_path|
     pods_project = Xcodeproj::Project.open(project_path)
     pods_project.targets.each do |target|
+      # The source pod falls back to 1.4.0 when this macro is missing.
+      if target.name == 'Lynx'
+        version = installer.pod_targets.find { |pod| pod.root_spec.name == 'Lynx' }.root_spec.version
+        target.source_build_phase.files.each do |file|
+          next unless File.basename(file.file_ref&.path.to_s) == 'LynxVersion.m'
+          file.settings ||= {}
+          flag = "-DLynx_POD_VERSION='@\"#{version}\"'"
+          flags = file.settings['COMPILER_FLAGS'].to_s
+          file.settings['COMPILER_FLAGS'] = "#{flags} #{flag}" unless flags.include?('Lynx_POD_VERSION')
+        end
+      end
       target.build_configurations.each do |config|
         # Xcode 27 requires an iOS 15 minimum for simulator builds.
         deployment_target = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
@@ -159,6 +171,10 @@ post_integrate do |_installer|
           config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
         end
         config.build_settings['SWIFT_ENABLE_EXPLICIT_MODULES'] = 'NO'
+        # LynxDevtool 4.3.0 includes service_api/ through Lynx's C++ headers.
+        if target.name == 'LynxDevtool'
+          config.build_settings['HEADER_SEARCH_PATHS'] = ['$(inherited)', '"$(PODS_ROOT)/LynxServiceAPI"']
+        end
         if ['Sparkling-Router', 'Sparkling-Storage', 'Sparkling-Media'].include?(target.name)
           config.build_settings['SPK_METHOD_MACRO_PLUGIN'] = File.expand_path(
             '../../sparkling-method/ios/Release/SparklingMethodMacroPlugin', __dir__

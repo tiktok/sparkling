@@ -23,9 +23,9 @@ Pod::Spec.new do |s|
     ]
   }
 
-  s.dependency 'Lynx', '~> 3.9.0'
-  s.dependency 'LynxService/Devtool', '~> 3.9.0'
-  s.dependency 'LynxDevtool/Framework', '~> 3.9.0'
+  s.dependency 'Lynx', '~> 4.3.0'
+  s.dependency 'LynxService/Devtool', '~> 4.3.0'
+  s.dependency 'LynxDevtool/Framework', '~> 4.3.0'
   s.dependency 'DebugRouter'
   # enableAllSessions() needs the socket transport to be compiled into DebugRouter.
   s.dependency 'DebugRouter/MessageTransceiverEnable'
