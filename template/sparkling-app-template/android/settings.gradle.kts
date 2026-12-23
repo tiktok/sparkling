@@ -18,11 +18,11 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.lynxsdk.lynx:lynx-library-plugin:3.9.0")
+        classpath("org.lynxsdk.lynx:lynx-library-plugin:4.3.0")
     }
 }
 
-apply(plugin = "org.lynxsdk.library-settings")
+apply(plugin = "org.lynxsdk.lynx.library-settings")
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
