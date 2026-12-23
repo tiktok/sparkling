@@ -409,6 +409,8 @@ build_ios() {
     && "$cached_podfile_sha" == "$podfile_sha" ]] \
     && cmp -s "$IOS_DIR/Podfile.lock" "$IOS_DIR/Pods/Manifest.lock"; then
     echo "==> [e2e:ios] Reusing cached CocoaPods installation (Podfile, lockfile & generated lynx-library intact)"
+    # Reusing Pods skips the Podfile hook that builds this plugin outside the cache.
+    run_step "build-sparkling-method-macro" 600 bash "$ROOT_DIR/packages/sparkling-method/ios/Scripts/build_cocoapods_macro.sh"
   else
     CURRENT_STAGE="pod-install"
     if [[ -f "$BUNDLE_GEMFILE" ]] && command -v bundle >/dev/null 2>&1; then
