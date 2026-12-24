@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -101,6 +102,13 @@ class PodArtifactsTest(unittest.TestCase):
             with self.subTest(pod=config["pod_name"]):
                 self.assertEqual(len(build._PODSPEC_VERSION_RE.findall(podspec.read_text())), 1)
 
+    def test_rejects_preserve_paths_that_subspec_installs_would_lose(self):
+        build = load("build_ios_pod_artifacts")
+        with self.assertRaises(SystemExit):
+            build.check_preserve_paths({"name": "Pod", "preserve_paths": "Release/x", "subspecs": [{"name": "A"}]})
+        build.check_preserve_paths({"name": "Pod", "preserve_paths": "Release/x"})
+        build.check_preserve_paths({"name": "Pod", "subspecs": [{"name": "A", "preserve_paths": "Release/x"}]})
+
     def test_archive_ships_what_the_method_prepare_command_needs(self):
         build = load("build_ios_pod_artifacts")
         repo_root = SCRIPTS.parent
@@ -113,6 +121,20 @@ class PodArtifactsTest(unittest.TestCase):
         self.assertIn("Package.swift", names)
         self.assertIn("Scripts/build_cocoapods_macro.sh", names)
         self.assertTrue(any(n.startswith("Sources/SparklingMethodMacroPlugin/") for n in names))
+
+
+class VerifyPodsTest(unittest.TestCase):
+    def test_app_installs_every_pod_from_the_local_artifacts(self):
+        verify = load("verify_ios_pods")
+        podfile = (SCRIPTS.parent / verify.TEMPLATE_IOS / "Podfile").read_text()
+        result = verify.local_podfile(podfile, Path("/tmp/specs"), VERSION)
+        self.assertIn("source '/tmp/specs'", result)
+        self.assertNotIn(verify.SPECS_URL, result)
+        for pod in PODS:
+            with self.subTest(pod=pod):
+                versions = re.findall(rf"^\s*pod '{pod}', '([^']*)'", result, re.M)
+                self.assertTrue(versions)
+                self.assertEqual(set(versions), {VERSION})
 
 
 if __name__ == "__main__":

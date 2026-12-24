@@ -139,6 +139,14 @@ def _patch_spec(spec: dict, pod_name: str, version: str, is_root: bool = True) -
     return spec
 
 
+def check_preserve_paths(spec: dict) -> None:
+    """Subspecs do not inherit preserve_paths, so CocoaPods deletes those files
+    in apps that install only subspecs."""
+    if spec.get("subspecs") and "preserve_paths" in spec:
+        die(f"{spec['name']} sets preserve_paths on the root spec; "
+            "set it on the subspec that needs the files")
+
+
 def generate_podspec_json(
     podspec_path: Path, pod_name: str, version: str, output_path: Path, repo_root: Path
 ) -> None:
@@ -152,6 +160,7 @@ def generate_podspec_json(
         die(f"pod ipc spec produced no output for {pod_name} (exit {result.returncode})")
 
     raw = json.loads(result.stdout)
+    check_preserve_paths(raw)
     patched = _patch_spec(raw, pod_name, version)
     output_path.write_text(json.dumps(patched, indent=2))
 

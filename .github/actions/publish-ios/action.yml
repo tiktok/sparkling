@@ -37,6 +37,12 @@ runs:
         echo "Artifacts:"
         ls -lh dist/ios/
 
+    # Published versions cannot be replaced, so compile an app against the pods
+    # before anything is uploaded.
+    - name: Verify that an app builds with the pods
+      shell: bash
+      run: python3 scripts/verify_ios_pods.py ${{ inputs.version }} --artifacts-dir dist/ios
+
     # ncipollo/release-action is not on the tiktok org's allowed-actions list,
     # so use the gh CLI preinstalled on GitHub-hosted runners, matching its
     # behavior: create the release with generated notes, or update an
