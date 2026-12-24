@@ -37,6 +37,7 @@ Pod::Spec.new do |s|
 
   s.subspec 'Macros' do |macros|
     macros.dependency 'SparklingMethod/Core'
+    macros.preserve_paths = 'Release/SparklingMethodMacroPlugin'
     macros.source_files = 'Sources/SparklingMethodMacros/SPKGlobalMethod.swift'
   end
 
