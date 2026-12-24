@@ -1,0 +1,7 @@
+Sparkling/2.1.0-rc.38
+Sparkling-DebugTool/2.1.0-rc.38
+Sparkling-Media/2.1.0-rc.38
+Sparkling-Router/2.1.0-rc.38
+Sparkling-Storage/2.1.0-rc.38
+SparklingMacro/2.1.0-rc.38
+SparklingMethod/2.1.0-rc.38

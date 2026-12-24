@@ -1,0 +1,31 @@
+{
+  "name": "Sparkling-Router",
+  "version": "2.1.0-rc.38",
+  "summary": "iOS navigation methods for Sparkling",
+  "description": "Navigation methods implemented on SparklingMethod and Sparkling.",
+  "license": "Apache-2.0",
+  "authors": "TikTok",
+  "homepage": "https://github.com/tiktok/sparkling",
+  "platforms": {
+    "ios": "14.0"
+  },
+  "swift_versions": "5.10",
+  "source": {
+    "http": "https://github.com/tiktok/sparkling/releases/download/2.1.0-rc.38/Sparkling-Router-2.1.0-rc.38.zip"
+  },
+  "static_framework": true,
+  "source_files": "Sources/Core/Methods/**/*.swift",
+  "dependencies": {
+    "SparklingMethod/Macros": [
+      "2.1.0-rc.38"
+    ],
+    "Sparkling": [
+      "2.1.0-rc.38"
+    ]
+  },
+  "pod_target_xcconfig": {
+    "SPK_METHOD_MACRO_PLUGIN": "${PODS_ROOT}/SparklingMethod/Release/SparklingMethodMacroPlugin",
+    "OTHER_SWIFT_FLAGS": "-enable-experimental-feature SymbolLinkageMarkers -D_SYMBOL_LINKAGE_MARKERS_ENABLED -Xfrontend -load-plugin-executable -Xfrontend $(SPK_METHOD_MACRO_PLUGIN)#SparklingMethodMacroPlugin"
+  },
+  "swift_version": "5.10"
+}

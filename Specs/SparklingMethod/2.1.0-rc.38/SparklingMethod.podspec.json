@@ -1,0 +1,61 @@
+{
+  "name": "SparklingMethod",
+  "version": "2.1.0-rc.38",
+  "summary": "Native method runtime for Sparkling",
+  "description": "Method registration, invocation, models, and events for Sparkling.",
+  "homepage": "https://github.com/tiktok/sparkling",
+  "license": {
+    "type": "Apache-2.0",
+    "file": "LICENSE"
+  },
+  "authors": "The Sparkling Authors",
+  "source": {
+    "http": "https://github.com/tiktok/sparkling/releases/download/2.1.0-rc.38/SparklingMethod-2.1.0-rc.38.zip"
+  },
+  "platforms": {
+    "ios": "14.0"
+  },
+  "frameworks": "Foundation",
+  "swift_versions": "5.10",
+  "prepare_command": "bash Scripts/build_cocoapods_macro.sh",
+  "preserve_paths": "Release/SparklingMethodMacroPlugin",
+  "default_subspecs": "Core",
+  "subspecs": [
+    {
+      "name": "Core",
+      "frameworks": "WebKit",
+      "dependencies": {
+        "Mantle": [
+          "2.2.0"
+        ]
+      },
+      "source_files": "Sources/SparklingMethod/**/*.{h,m}",
+      "exclude_files": "Sources/SparklingMethod/Implementation/Transport/Lynx/**/*",
+      "public_header_files": "Sources/SparklingMethod/include/SparklingMethod/*.h",
+      "private_header_files": "Sources/SparklingMethod/Implementation/Runtime/Internal/*.h"
+    },
+    {
+      "name": "Lynx",
+      "dependencies": {
+        "SparklingMethod/Core": [],
+        "Lynx/Framework": [
+          ">= 1.3"
+        ]
+      },
+      "source_files": [
+        "Sources/SparklingMethod/Implementation/Transport/Lynx/**/*.{h,m}",
+        "Sources/SparklingMethodLynxHeaders/*.h"
+      ],
+      "public_header_files": "Sources/SparklingMethodLynxHeaders/*.h",
+      "private_header_files": "Sources/SparklingMethod/Implementation/Transport/Lynx/Internal/*.h"
+    },
+    {
+      "name": "Macros",
+      "dependencies": {
+        "SparklingMethod/Core": []
+      },
+      "source_files": "Sources/SparklingMethodMacros/SPKGlobalMethod.swift"
+    }
+  ],
+  "swift_version": "5.10"
+}
