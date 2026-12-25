@@ -83,41 +83,89 @@ Sparkling.build(this, context).navigate()
 
 ### 添加依赖
 
-1. **Sparkling SDK**
-
-核心容器与 Lynx 集成能力：
+以下面的 `Podfile` 为起点，把 `App` 换成你的 Target 名称：
 
 ```ruby
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling', '2.0.0'
-pod 'SparklingMacro', '2.0.0'
+platform :ios, '15.0'
+use_frameworks! :linkage => :static
+inhibit_all_warnings!
+
+target 'App' do
+  pod 'Sparkling', '2.1.0-rc.39'
+  pod 'SparklingMacro', '2.1.0-rc.39'
+  pod 'SparklingMethod', '2.1.0-rc.39', :subspecs => ['Lynx']
+
+  # 安装完整的 Lynx。只装 subspec 时，Lynx 4.3.0 会缺两个头文件。
+  pod 'Lynx', '4.3.0'
+  pod 'LynxBase', '4.3.0'
+  pod 'LynxServiceAPI', '4.3.0'
+  pod 'PrimJS', '4.3.0', :subspecs => ['quickjs', 'napi']
+  pod 'LynxService', '4.3.0', :subspecs => ['Image', 'Log', 'Http']
+end
+
+# Xcode 27 要求所有 pod 的最低版本为 iOS 15 或更高。
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
+end
 ```
 
-2. **Sparkling Method**
+然后执行 `pod install`（如果使用 Bundler 则执行 `bundle exec pod install`）。首次安装需要几分钟，
+因为会在本机编译 `SparklingMethod` 的 Swift 宏。
 
-Sparkling Method 提供类型化的 JS 与原生桥接模块，如 `router`、`storage`、`media` 等。每个模块通过生成的 pipe 接口，将原生能力（页面导航、持久化存储、相机/相册访问等）暴露给 Lynx 代码。你也可以[创建自定义 Method](/guide/get-started/create-custom-method) 来暴露自己的原生 API。
+- 必须保留 `inhibit_all_warnings!`：在较新的 Xcode 上，部分 Lynx 源码会把警告当作错误。
+- 不带 `:linkage => :static` 的 `use_frameworks!` 也可以使用。只用 `use_modular_headers!` 而不用
+  `use_frameworks!` 时，在 Xcode 27 上无法编译。
+- 如果 App 已经在用其他版本的 Lynx，先执行一次
+  `pod update Lynx LynxBase LynxServiceAPI PrimJS LynxService`。
+
+**Sparkling Method** 模块是类型化的 JS 与原生桥接，如 `router`、`storage`、`media`。
+把 Lynx 代码会调用的模块加到同一个 Target：
 
 ```ruby
-pod 'SparklingMethod', '2.0.0', :subspecs => ['Lynx', 'DIProvider', 'Debug']
+pod 'Sparkling-Router', '2.1.0-rc.39'
+pod 'Sparkling-Storage', '2.1.0-rc.39'
+pod 'Sparkling-Media', '2.1.0-rc.39'
 ```
 
-然后执行 `pod install`（如果使用 Bundler 则执行 `bundle exec pod install`）。
+创建第一个容器时，它们会自动注册。你也可以[创建自定义 Method](/guide/get-started/create-custom-method)
+来暴露自己的原生 API。
 
 ### 初始化服务（App 启动时）
 
-模板的 `AppDelegate` 注册服务和引导任务：
+在创建第一个容器之前调用这两个函数：
 
 ```swift
+import Sparkling
 import SparklingMacro
+import UIKit
 
-SPKServiceRegister.registerAll()
-SPKExecuteAllPrepareBootTask()
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        DefaultDIContainerProvider.inject()
+        SPKExecuteAllPrepareBootTask()
+        return true
+    }
+}
 ```
 
-`SPKExecuteAllPrepareBootTask()` 已经移动到 `SparklingMacro` 中，因此你的 App Target
-需要额外添加 `SparklingMacro` pod，并在调用前先 `import SparklingMacro`。
+- `DefaultDIContainerProvider.inject()` 来自 `Sparkling`。不调用时，创建容器会崩溃。
+- `SPKExecuteAllPrepareBootTask()` 来自 `SparklingMacro`。不调用时，页面是空白的。
+
+旧版本使用的 `SPKServiceRegister.registerAll()` 已经不存在，请删除这行调用。
 
 ### 提供 bundle 资源
 
@@ -129,14 +177,33 @@ Target 资源中，使其包含在最终的 App Bundle 内。`hybrid://...` URL 
 
 两种常见的承载方式：
 
-- **推送 Sparkling 容器控制器**（路由）：
+- **展示 Sparkling 容器控制器**（全页），例如在 Scene Delegate 中：
 
 ```swift
-let url = "hybrid://lynxview_page?bundle=main.lynx.bundle"
-let context = SPKContext()
-let vc = SPKRouter.create(withURL: url, context: context, frame: UIScreen.main.bounds)
-let naviVC = UINavigationController(rootViewController: vc)
+import Sparkling
+import UIKit
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(
+        _ scene: UIScene,
+        willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let url = "hybrid://lynxview_page?bundle=main.lynx.bundle"
+        let vc = SPKRouter.create(withURL: url, context: SPKContext(), frame: UIScreen.main.bounds)
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = UINavigationController(rootViewController: vc)
+        window.makeKeyAndVisible()
+        self.window = window
+    }
+}
 ```
+
+  用 Xcode 27 编译的 App 必须使用 Scene 生命周期，请在 `Info.plist` 的
+  `UIApplicationSceneManifest` 中注册 `SceneDelegate`。
 
 - **嵌入容器视图**（卡片、Banner 或局部面板场景）：
 

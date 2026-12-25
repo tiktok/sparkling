@@ -15,6 +15,7 @@ pod install
 ## Minimal setup
 ```swift
 import Sparkling
+import SparklingMacro
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -22,7 +23,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        SPKKit.shared.initialize()
+        DefaultDIContainerProvider.inject()
+        SPKExecuteAllPrepareBootTask()
         return true
     }
 }

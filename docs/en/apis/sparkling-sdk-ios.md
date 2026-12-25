@@ -7,26 +7,30 @@ For the `hybrid://...` URL format, see [Scheme](./scheme).
 ## Dependency (CocoaPods)
 
 ```ruby
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling', '2.0.0'
-pod 'SparklingMacro', '2.0.0'
+pod 'Sparkling', '2.1.0-rc.39'
+pod 'SparklingMacro', '2.1.0-rc.39'
 ```
+
+See [Integrate Sparkling into an existing app](../guide/get-started/integrate-sparkling-into-existing-app)
+for a complete `Podfile`, including the Lynx pods.
 
 ## Initialization
 
 ```swift
+import Sparkling
 import SparklingMacro
 
-SPKServiceRegister.registerAll()
+DefaultDIContainerProvider.inject()
 SPKExecuteAllPrepareBootTask()
 ```
 
-`SPKServiceRegister` is defined in your app target (see the template under
-`template/sparkling-app-template/ios/.../MethodServices/SPKServiceRegistrar.swift`).
-`SPKExecuteAllPrepareBootTask()` is provided by `SparklingMacro`, so your app target
-must depend on `SparklingMacro` and import it before calling this function.
+Call both before you create the first container. `DefaultDIContainerProvider` is provided by
+`Sparkling` and `SPKExecuteAllPrepareBootTask()` by `SparklingMacro`, so your app target must
+depend on both pods.
 
 ## SPKRouter
 
