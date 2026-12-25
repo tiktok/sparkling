@@ -165,22 +165,46 @@ def generate_podspec_json(
     output_path.write_text(json.dumps(patched, indent=2))
 
 
+MACRO_ARCHS = ("arm64", "x86_64")
+
+
+def check_macro_archs(binary: Path) -> None:
+    result = subprocess.run(["lipo", "-archs", str(binary)], capture_output=True, text=True)
+    missing = set(MACRO_ARCHS) - set(result.stdout.split())
+    if missing:
+        die(f"{binary.name} is missing {', '.join(sorted(missing))} "
+            f"(lipo reported: {(result.stdout or result.stderr).strip()})")
+
+
 def build_swift_binary(cfg: dict, ios_dir: Path, repo_root: Path) -> None:
     pod_name = cfg["pod_name"]
-    info(f"Building {pod_name} swift binary (swift build -c release)...")
+    info(f"Building {pod_name} swift binary ({' + '.join(MACRO_ARCHS)})...")
     with tempfile.TemporaryDirectory() as tmp:
-        scratch_dir = Path(tmp) / ".build"
-        result = subprocess.run(
-            ["swift", "build", "-c", "release", "--scratch-path", str(scratch_dir)],
-            cwd=ios_dir,
-        )
-        if result.returncode != 0:
-            die(f"Failed to build swift binary for {pod_name}")
+        package_dir = Path(tmp) / pod_name
+        shutil.copytree(ios_dir, package_dir, ignore=shutil.ignore_patterns("Release", ".build"))
 
-        candidates = [f for f in (scratch_dir / "release").glob(f"{pod_name}*") if f.is_file()]
-        if not candidates:
-            die(f"No {pod_name} binary found in {scratch_dir / 'release'}")
-        src = candidates[0]
+        # SwiftPM builds macro targets only for the host and ignores --arch.
+        # The plugin is a plain executable, so build it as one.
+        manifest = package_dir / "Package.swift"
+        text, count = re.subn(r"\.macro\(\s*name: \"(\w+)\"", r'.executableTarget(name: "\1"', manifest.read_text())
+        if count != 1:
+            die(f"Expected one macro target in {pod_name}/Package.swift, found {count}")
+        manifest.write_text(text)
+        product = re.search(r'\.executableTarget\(name: "(\w+)"', text).group(1)
+
+        command = ["swift", "build", "-c", "release", "--product", product]
+        for arch in MACRO_ARCHS:
+            command += ["--arch", arch]
+        if subprocess.run(command, cwd=package_dir).returncode != 0:
+            die(f"Failed to build swift binary for {pod_name}")
+        bin_path = subprocess.run(
+            command + ["--show-bin-path"], cwd=package_dir, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+
+        src = Path(bin_path) / product
+        if not src.is_file():
+            die(f"No {product} binary found in {bin_path}")
+        check_macro_archs(src)
 
         dst_dir = ios_dir / "Release"
         dst_dir.mkdir(parents=True, exist_ok=True)
