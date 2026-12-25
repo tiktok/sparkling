@@ -270,7 +270,12 @@ describe('Project Creation (runInit)', () => {
         const podspec = await fs.readFile(path.join(iosDir, 'Sparkling-IosModule.podspec'), 'utf8');
         expect(podspec).toContain("s.test_spec 'Tests'");
         expect(podspec).toContain('tests.requires_app_host = false');
-        expect(podspec).toContain("s.dependency 'SparklingMethod/Core'");
+        expect(podspec).toContain("s.dependency 'SparklingMethod/Macros'");
+        expect(podspec).toContain('#SparklingMethodMacroPlugin');
+
+        // Autolink only links modules whose config points at an existing podspec.
+        const moduleConfig = await fs.readJson(path.join(iosDir, '..', 'module.config.json'));
+        expect(await fs.pathExists(path.join(iosDir, '..', moduleConfig.ios.podspecPath))).toBe(true);
       });
     });
   });

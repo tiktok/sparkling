@@ -131,9 +131,14 @@ export async function writeIosConfigs(config: ModuleConfig, projectDir: string):
 }
 
 export async function writeModuleConfig(projectName: string, config: Omit<ModuleConfig, 'projectName'>, dir: string): Promise<ModuleConfig> {
+  const moduleId = toPascalCase(config.moduleName);
   const resolved: ModuleConfig = {
     ...config,
     projectName,
+    ios: {
+      moduleName: moduleId,
+      podspecPath: `ios/Sparkling-${moduleId}.podspec`,
+    },
   };
 
   await fs.writeJson(path.join(dir, 'module.config.json'), resolved, { spaces: 2 });
