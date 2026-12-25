@@ -95,27 +95,26 @@ export interface KotlinEnumEntry {
 export interface SwiftFieldView {
   name: string;
   type: string;
-  optional: boolean;
-  comment?: string;
   defaultValue?: string;
-  isLast: boolean;
+  /** Element class when the field is an array of models. */
+  arrayModel?: string;
 }
 
 export interface SwiftStructView {
   structName: string;
-  objcName: string;
   hasFields: boolean;
   fields: SwiftFieldView[];
+  hasRequiredKeys: boolean;
+  requiredKeys: string;
 }
 
 export interface SwiftTemplateView {
   moduleName: string;
   methodName: string;
   methodClassName: string;
-  methodObjcName: string;
   request: SwiftStructView;
   response: SwiftStructView;
-  extraTypes: SwiftStructView[];
+  models: SwiftStructView[];
 }
 
 export interface TypeScriptFieldView {

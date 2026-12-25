@@ -38,7 +38,11 @@ The `module.config.json` defines module metadata used by both codegen and autoli
   "name": "sparkling-my-greeting",
   "packageName": "com.tiktok.sparkling.methods.mygreeting",
   "moduleName": "MyGreeting",
-  "androidDsl": "kts"
+  "androidDsl": "kts",
+  "ios": {
+    "moduleName": "MyGreeting",
+    "podspecPath": "ios/Sparkling-MyGreeting.podspec"
+  }
 }
 ```
 
@@ -101,7 +105,7 @@ This reads all `.d.ts` files under `src/` and generates:
 | Generated file | Description |
 | --- | --- |
 | `android/.../AbsMyGreetingHelloMethodIDL.kt` | Abstract Kotlin class with typed input/output models |
-| `ios/.../SPKMyGreetingHelloMethodIDL.swift` | Swift class with typed parameter/result models |
+| `ios/.../HelloIDL.swift` | Swift class with typed parameter/result models |
 | `src/my-greeting/my-greeting.ts` | TypeScript implementation (calls `pipe.call(...)`) |
 | `generated/metadata/my-greeting.json` | Metadata for tooling |
 | `index.ts` | Updated exports |
@@ -148,30 +152,32 @@ class MyGreetingHelloMethod : AbsMyGreetingHelloMethodIDL() {
 Create a concrete implementation extending the generated class:
 
 ```swift
-// ios/Sources/Core/MyGreetingHelloMethod.swift
+// ios/Source/Core/MyGreeting/Hello/HelloMethod.swift
 import SparklingMethod
 
-class MyGreetingHelloMethod: SPKMyGreetingHelloMethodIDL {
-
-    override func execute(
-        params: SPKMyGreetingHelloParamModel,
-        callback: MethodCallback?
+@objc(MyGreetingHelloMethod)
+public final class MyGreetingHelloMethod: SPKHelloMethod {
+    public override func invoke(
+        withParamModel paramModel: SPKMethodModel?,
+        completionHandler: SPKMethodCompletionHandler?
     ) {
-        let name = params.name
-        let style = params.style ?? "formal"
-
-        let greeting: String
-        switch style {
-        case "casual":
-            greeting = "Hey \(name)!"
-        default:
-            greeting = "Hello, \(name). How do you do?"
+        guard let params = paramModel as? SPKHelloMethodParamModel, let name = params.name else {
+            completionHandler?(nil, SPKMethodStatus(statusCode: .invalidParameter))
+            return
         }
-
-        callback?.success(data: ["greeting": greeting])
+        let result: SPKHelloMethodResultModel = SPKHelloMethodResultModel()
+        result.greeting = params.style == "casual" ? "Hey \(name)!" : "Hello, \(name). How do you do?"
+        completionHandler?(result, nil)
     }
 }
+
+@SPKGlobalMethod
+extension MyGreetingHelloMethod {}
 ```
+
+`@SPKGlobalMethod` registers the method; the generated podspec already loads its compiler plugin.
+The result model holds what JavaScript receives as `data`. To report a failure, pass an `SPKMethodStatus`
+instead of a result.
 
 ### Build and test with autolink
 
