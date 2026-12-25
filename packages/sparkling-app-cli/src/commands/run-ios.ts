@@ -311,7 +311,7 @@ export async function runIos(options: RunIosOptions): Promise<void> {
     }
   }
 
-  await buildProject({ cwd: options.cwd, skipCopy: options.skipCopy });
+  await buildProject({ cwd: options.cwd, skipCopy: options.skipCopy, platform: 'ios' });
 
   // If buildProject skipped the copy, we still need real files for iOS because
   // symlinks are not valid inside iOS app bundles – the simulator installer

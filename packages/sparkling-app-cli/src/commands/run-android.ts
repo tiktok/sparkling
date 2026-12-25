@@ -146,7 +146,7 @@ export async function runAndroid(options: RunAndroidOptions): Promise<void> {
     );
   }
   await autolink({ cwd: options.cwd, platform: 'android' });
-  await buildProject({ cwd: options.cwd, skipCopy: options.skipCopy });
+  await buildProject({ cwd: options.cwd, skipCopy: options.skipCopy, platform: 'android' });
 
   const gradleCmd = resolveGradle(options.cwd);
   const androidDir = path.resolve(options.cwd, 'android');

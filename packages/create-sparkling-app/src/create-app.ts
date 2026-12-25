@@ -36,15 +36,18 @@ import { ui } from "./ui";
 import {
   resolveCustomTemplate,
   resolveDefaultTemplate,
+  resolveNpmTemplate,
   validateTemplate,
 } from "./create-app/template-manager";
 import type { CreateSparklingAppOptions } from "./create-app/types";
+import { PLATFORMS, removeUnselectedPlatformScripts } from './create-app/platforms';
 import {
   askAdditionalTools,
   askAndroidDsl,
   askCustomTemplatePath,
   askDevTools,
   askNamespace,
+  askPlatforms,
   askProjectName,
   askTemplate,
   confirmInitGit,
@@ -114,6 +117,7 @@ export async function createSparklingApp(
   p.intro(ui.headline(`create-sparkling-app v${versionLabel}`));
 
   const projectName = args.name ?? (await askProjectName(flags));
+  const platforms = await askPlatforms(flags);
 
   const formatted = formatProjectName(projectName);
   const { packageName, targetDir } = formatted;
@@ -185,7 +189,7 @@ export async function createSparklingApp(
     }
   }
 
-  const androidDsl: AndroidDslChoice = await askAndroidDsl(flags);
+  const androidDsl: AndroidDslChoice = platforms.includes('android') ? await askAndroidDsl(flags) : 'kts';
 
   const devTools = await askDevTools(flags);
 
@@ -253,13 +257,11 @@ export async function createSparklingApp(
     }
   }
 
+  const appName = packageName.includes("/") ? packageName.split("/").pop()! : packageName;
   builder.addStep({
     from: templateFolder,
     variables: {
-      // Record raw app name (without npm scope) and its PascalCase form for platform display names
-      appName: packageName.includes("/")
-        ? packageName.split("/").pop()!
-        : packageName,
+      appName,
       appNameCamel: toPascalCase(packageName),
       packageNamespace,
       version: version ?? "0.0.0",
@@ -267,19 +269,36 @@ export async function createSparklingApp(
       enablePrettier: enableESLintPrettier.toString(),
     },
     skipFiles: ["LICENSE"],
+    skipRootFiles: PLATFORMS.filter(platform => !platforms.includes(platform)),
+  });
+
+  if (platforms.includes('harmony') && !isCustomTemplate) {
+    // This extension has its own release cycle. Never install it as a dependency
+    // of the default template or the scaffolder.
+    const extension = await resolveNpmTemplate('@sparklingjs/harmony-app-template', '0.1.0');
+    builder.addStep({
+      from: extension,
+      checkEmpty: false,
+      isMergePackageJson: true,
+      skipRootFiles: ['harmony.md', 'harmony.gitignore', '.npmignore'],
+      postHook({ targetDir }) {
+        for (const [file, fragment] of [['README.md', 'harmony.md'], ['.gitignore', 'harmony.gitignore']]) {
+          fs.appendFileSync(path.join(targetDir, file), '\n' + fs.readFileSync(path.join(extension, fragment), 'utf8'));
+        }
+      },
+    });
+  }
+
+  builder.addStep({
     async postHook(config) {
       applyAndroidDslChoice({
         allowGroovyOverrides: selectedTemplateName === DEFAULT_TEMPLATE_NAME,
         projectDir: config.targetDir,
         selection: androidDsl,
       });
-      applyPackageNamespace(config.targetDir, packageNamespace);
+      applyPackageNamespace(config.targetDir, packageNamespace, appName);
       ensureExecutable(path.join(config.targetDir, "android", "gradlew"));
-    },
-  });
 
-  builder.addStep({
-    async postHook(config) {
       const packageJsonPath = path.resolve(config.targetDir, "package.json");
       if (fs.existsSync(packageJsonPath)) {
         const packageJson = JSON.parse(
@@ -287,6 +306,7 @@ export async function createSparklingApp(
         ) as Record<string, unknown>;
 
         packageJson.version = "1.0.0";
+        removeUnselectedPlatformScripts(packageJson.scripts as Record<string, string> | undefined, platforms);
 
         if (devTools.includes("testing")) {
           const scripts = (packageJson.scripts ?? {}) as Record<string, string>;
@@ -329,7 +349,7 @@ export async function createSparklingApp(
     await initializeGitRepo(distFolder);
   }
 
-  showCompletionNotes(targetDir, packageManager, didInstall);
+  showCompletionNotes(targetDir, packageManager, didInstall, platforms);
 
   p.outro(ui.success('Happy hacking!'));
 }

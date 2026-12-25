@@ -125,6 +125,19 @@ describe('create-app/namespace', () => {
       ).toBe(false);
     });
 
+    test('sets the HarmonyOS bundle name in the app manifest', () => {
+      const appScope = path.join(work, 'harmony', 'AppScope');
+      fs.mkdirSync(appScope, { recursive: true });
+      const manifest = path.join(appScope, 'app.json5');
+      fs.writeFileSync(manifest, JSON.stringify({ app: { bundleName: DEFAULT_ANDROID_NAMESPACE } }));
+      const labels = path.join(appScope, 'resources/base/element/string.json');
+      fs.mkdirSync(path.dirname(labels), { recursive: true });
+      fs.writeFileSync(labels, JSON.stringify({ string: [{ name: 'app_name', value: 'Sparkling' }] }));
+      applyPackageNamespace(work, 'com.demo.app', 'Demo');
+      expect(JSON.parse(fs.readFileSync(manifest, 'utf8')).app.bundleName).toBe('com.demo.app');
+      expect(JSON.parse(fs.readFileSync(labels, 'utf8')).string[0].value).toBe('Demo');
+    });
+
     test('rewrites the main and test ios bundle identifiers in pbxproj when present', () => {
       const projDir = path.join(work, 'ios', 'SparklingGo.xcodeproj');
       fs.mkdirSync(projDir, { recursive: true });

@@ -1,0 +1,8 @@
+{
+  "app": {
+    "bundleName": "com.tiktok.sparkling.runtime",
+    "vendor": "TikTok",
+    "versionCode": 1,
+    "versionName": "1.0.0"
+  }
+}

@@ -129,6 +129,7 @@ describe('project builder and template utilities', () => {
     expect(copiedTemplateText).not.toContain('../../../packages/');
     expect(copiedTemplateText).not.toContain('workspace:*');
     expect(copiedTemplateText).not.toContain('file:');
+    expect(fs.existsSync(path.join(to, 'harmony'))).toBe(false);
     expect(copiedTemplateText).not.toContain('project(":sparkling")');
     expect(copiedTemplateText).not.toContain('project(":sparkling-method")');
   });

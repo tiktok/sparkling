@@ -11,11 +11,14 @@ Commands:
 
 Options:
   -v, --verbose  Enable verbose logging for debugging
+  --platforms <list>  Target platforms (default: android,ios)
 
 Quick start:
   npx create-sparkling-app my-app
+  npx create-sparkling-app my-app --platforms android,ios,harmony
 
 After creating your project, use sparkling-app-cli to build and run:
   npx sparkling run:android
-  npx sparkling run:ios`);
+  npx sparkling run:ios
+  npm run run:harmony  # when HarmonyOS is selected`);
 };
