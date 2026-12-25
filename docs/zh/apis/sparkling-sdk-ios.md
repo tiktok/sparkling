@@ -7,26 +7,29 @@
 ## 依赖（CocoaPods）
 
 ```ruby
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling', '2.0.0'
-pod 'SparklingMacro', '2.0.0'
+pod 'Sparkling', '2.1.0-rc.39'
+pod 'SparklingMacro', '2.1.0-rc.39'
 ```
+
+包含 Lynx 依赖的完整 `Podfile` 请参阅
+[集成到现有应用](../guide/get-started/integrate-sparkling-into-existing-app)。
 
 ## 初始化
 
 ```swift
+import Sparkling
 import SparklingMacro
 
-SPKServiceRegister.registerAll()
+DefaultDIContainerProvider.inject()
 SPKExecuteAllPrepareBootTask()
 ```
 
-`SPKServiceRegister` 通常在你的 App Target 中定义（参见模板
-`template/sparkling-app-template/ios/.../MethodServices/SPKServiceRegistrar.swift`）。
-`SPKExecuteAllPrepareBootTask()` 由 `SparklingMacro` 提供，因此你的 App Target
-需要依赖 `SparklingMacro` 并在调用前先 `import SparklingMacro`。
+在创建第一个容器之前调用这两个函数。`DefaultDIContainerProvider` 由 `Sparkling` 提供，
+`SPKExecuteAllPrepareBootTask()` 由 `SparklingMacro` 提供，因此你的 App Target 需要同时依赖这两个 pod。
 
 ## SPKRouter
 
