@@ -12,34 +12,61 @@ Sparkling method packages like `sparkling-navigation` and `sparkling-storage` ca
 ## Register methods (global or local)
 
 The core types are:
-- `MethodPipe`: executes methods and fires events
-- `MethodRegistry`: holds registered methods
-- `PipeMethod`: base class for method implementations
+- `SPKMethod`: base class for method implementations
+- `SPKMethodModel`: base class for parameters and results
+- `SPKMethodRuntime`: finds and runs methods, and publishes events
+- `SPKMethodRegistry`: holds registered methods
 
 Common patterns:
 
-1) **Auto-register all global methods** (template approach):
+1) **Declare a global method**. Every container can call it:
 
 ```swift
-MethodRegistry.autoRegisterGlobalMethods()
+import SparklingMethod
+
+@objc(HelloMethod)
+public final class HelloMethod: SPKMethod {
+    public override class func methodName() -> String? { "greeting.hello" }
+    public override var methodName: String? { Self.methodName() }
+
+    public override func invoke(
+        withParamModel paramModel: SPKMethodModel?,
+        completionHandler: SPKMethodCompletionHandler?
+    ) {
+        completionHandler?(nil, nil) // A nil status means success.
+    }
+}
+
+@SPKGlobalMethod
+extension HelloMethod {}
 ```
 
-2) **Manually register a method type**:
+Declared methods are registered when the first Sparkling Lynx container is created. The target that uses
+`@SPKGlobalMethod` depends on `SparklingMethod/Macros` and must load its compiler plugin. Copy
+`pod_target_xcconfig` from
+[`Sparkling-Router.podspec`](https://github.com/tiktok/sparkling/blob/main/packages/methods/sparkling-navigation/ios/Sparkling-Router.podspec).
+
+2) **Register a method for one container**, without the macro:
 
 ```swift
-MethodRegistry.global.register(methodType: MyMethod.self)
+let context = SPKContext()
+context.pipeMethodInstances = [HelloMethod()]
 ```
 
-3) **Register methods on a specific pipe instance**:
+3) **Register methods on your own runtime**, for hosts that do not use a Sparkling container:
 
 ```swift
-let pipe = MethodPipe()
-pipe.register(localMethod: MyMethod())
+let runtime = SPKMethodRuntime()
+runtime.registerGlobalMethod(HelloMethod())
+runtime.registerDeclaredGlobalMethodsLazily(true) // Finds the @SPKGlobalMethod declarations.
 ```
 
 ## Lynx integration (container wiring)
 
-Sparkling's Lynx container wrapper sets up method pipe integration automatically:
+Sparkling creates one `SPKMethodRuntime` per Lynx container and connects it to the page. Local methods
+belong to that container; global methods are shared.
 
-- `MethodPipe.setupLynxPipe(config:)` is called during Lynx view setup.
-- `MethodPipe(withLynxView:)` is created per container to handle calls/events.
+## Migrate from earlier versions
+
+`MethodPipe`, `MethodRegistry` and `PipeMethod` were removed in 2.1.0. Replace `PipeMethod` subclasses with
+`SPKMethod` subclasses, and `MethodRegistry.autoRegisterGlobalMethods()` with `@SPKGlobalMethod`.

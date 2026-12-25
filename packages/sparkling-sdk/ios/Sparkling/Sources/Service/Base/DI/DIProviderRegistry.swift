@@ -10,7 +10,7 @@ public enum DIProviderRegistry {
     public static var provider: DIContainerProvider! {
         get {
             guard let instance = _provider else {
-                fatalError("DIContainerProvider has not been injected. Please import DIProvider subspec then inject it or inject a custom provider before accessing it.")
+                fatalError("DIContainerProvider has not been injected. Call DefaultDIContainerProvider.inject() at app startup, or set DIProviderRegistry.provider to a custom provider, before creating a container.")
             }
             return instance
         }

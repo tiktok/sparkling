@@ -42,7 +42,7 @@ pod install
 The pod ships with a pre-built `SparklingMacrosImpl` compiler plugin binary. CocoaPods automatically configures `OTHER_SWIFT_FLAGS` via `pod_target_xcconfig` to load the plugin during compilation. If you need the macro available in your **app target** as well, add the following to your target's build settings:
 
 ```
-OTHER_SWIFT_FLAGS = $(inherited) -Xfrontend -load-plugin-executable -Xfrontend $(PODS_ROOT)/SparklingMacro/Release/SparklingMacrosImpl#SparklingMacrosImpl
+OTHER_SWIFT_FLAGS = $(inherited) -Xfrontend -load-plugin-executable -Xfrontend $(PODS_ROOT)/SparklingMacro/Release/SparklingMacro#SparklingMacrosImpl
 ```
 
 ## Usage
@@ -58,9 +58,10 @@ import SparklingMacro
 The same module also exposes `SPKExecuteAllPrepareBootTask()` for app startup:
 
 ```swift
+import Sparkling
 import SparklingMacro
 
-SPKServiceRegister.registerAll()
+DefaultDIContainerProvider.inject()
 SPKExecuteAllPrepareBootTask()
 ```
 

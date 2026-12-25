@@ -84,41 +84,90 @@ Sparkling.build(this, context).navigate()
 
 ### Add dependencies
 
-1. **Sparkling SDK**
-
-The core container and Lynx integration:
+Use this `Podfile` as a starting point and replace `App` with the name of your target:
 
 ```ruby
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling', '2.0.0'
-pod 'SparklingMacro', '2.0.0'
+platform :ios, '15.0'
+use_frameworks! :linkage => :static
+inhibit_all_warnings!
+
+target 'App' do
+  pod 'Sparkling', '2.1.0-rc.39'
+  pod 'SparklingMacro', '2.1.0-rc.39'
+  pod 'SparklingMethod', '2.1.0-rc.39', :subspecs => ['Lynx']
+
+  # Install the whole Lynx pod. Lynx 4.3.0 misses two headers when only its subspecs are installed.
+  pod 'Lynx', '4.3.0'
+  pod 'LynxBase', '4.3.0'
+  pod 'LynxServiceAPI', '4.3.0'
+  pod 'PrimJS', '4.3.0', :subspecs => ['quickjs', 'napi']
+  pod 'LynxService', '4.3.0', :subspecs => ['Image', 'Log', 'Http']
+end
+
+# Xcode 27 requires iOS 15 or later for every pod target.
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
+end
 ```
 
-2. **Sparkling Method**
+Then run `pod install` (or `bundle exec pod install` if you use Bundler). The first install takes a
+few minutes because it builds the `SparklingMethod` Swift macro on your machine.
 
-Sparkling Method provides typed JS ↔ native bridge modules such as `router`, `storage`, and `media`. Each module exposes native capabilities (page navigation, persistent storage, camera/album access, etc.) to your Lynx code via a generated pipe interface. You can also [create custom methods](/guide/get-started/create-custom-method) to expose your own native APIs.
+- `inhibit_all_warnings!` is required: some Lynx sources turn warnings into errors on recent Xcode versions.
+- `use_frameworks!` without `:linkage => :static` also works. `use_modular_headers!` without
+  `use_frameworks!` does not compile on Xcode 27.
+- If the app already uses another Lynx version, run
+  `pod update Lynx LynxBase LynxServiceAPI PrimJS LynxService` once.
+
+**Sparkling Method** modules are typed JS ↔ native bridges such as `router`, `storage`, and `media`.
+Add the ones your Lynx code calls to the same target:
 
 ```ruby
-pod 'SparklingMethod', '2.0.0', :subspecs => ['Lynx', 'DIProvider', 'Debug']
+pod 'Sparkling-Router', '2.1.0-rc.39'
+pod 'Sparkling-Storage', '2.1.0-rc.39'
+pod 'Sparkling-Media', '2.1.0-rc.39'
 ```
 
-Then run `pod install` (or `bundle exec pod install` if you use Bundler).
+They register themselves when the first container is created. You can also
+[create custom methods](/guide/get-started/create-custom-method) to expose your own native APIs.
 
 ### Initialize services (App startup)
 
-The template's `AppDelegate` registers services and boot tasks:
+Call both functions before you create the first container:
 
 ```swift
+import Sparkling
 import SparklingMacro
+import UIKit
 
-SPKServiceRegister.registerAll()
-SPKExecuteAllPrepareBootTask()
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        DefaultDIContainerProvider.inject()
+        SPKExecuteAllPrepareBootTask()
+        return true
+    }
+}
 ```
 
-`SPKExecuteAllPrepareBootTask()` now lives in `SparklingMacro`, so your app target
-must add the `SparklingMacro` pod and import it before calling this function.
+- `DefaultDIContainerProvider.inject()` comes from `Sparkling`. Without it, the app crashes when it
+  creates a container.
+- `SPKExecuteAllPrepareBootTask()` comes from `SparklingMacro`. Without it, pages stay blank.
+
+Earlier versions used `SPKServiceRegister.registerAll()`. That class no longer exists, so remove the call.
 
 ### Provide bundle assets
 
@@ -130,14 +179,33 @@ your `hybrid://...` URL must match the bundled resource path/name.
 
 Two common hosting styles:
 
-- **Push a Sparkling container controller** (router):
+- **Show a Sparkling container controller** (full page), for example from the scene delegate:
 
 ```swift
-let url = "hybrid://lynxview_page?bundle=main.lynx.bundle"
-let context = SPKContext()
-let vc = SPKRouter.create(withURL: url, context: context, frame: UIScreen.main.bounds)
-let naviVC = UINavigationController(rootViewController: vc)
+import Sparkling
+import UIKit
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(
+        _ scene: UIScene,
+        willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let url = "hybrid://lynxview_page?bundle=main.lynx.bundle"
+        let vc = SPKRouter.create(withURL: url, context: SPKContext(), frame: UIScreen.main.bounds)
+        let window = UIWindow(windowScene: windowScene)
+        window.rootViewController = UINavigationController(rootViewController: vc)
+        window.makeKeyAndVisible()
+        self.window = window
+    }
+}
 ```
+
+  Apps built with Xcode 27 must use the scene life cycle, so register `SceneDelegate` in the
+  `UIApplicationSceneManifest` of your `Info.plist`.
 
 - **Embed a container view** (for cards, banners, or partial-screen panels):
 
