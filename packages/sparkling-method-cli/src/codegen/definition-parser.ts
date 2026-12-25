@@ -115,10 +115,12 @@ function collectInterfacesForMethod(
   const names = new Set<string>();
   summaries.forEach((summary) => gatherInterfaceNames(summary, names));
   const interfaces: Record<string, ObjectDefinition> = {};
+  // A Set also visits names that are added while iterating, so nested interfaces are included.
   names.forEach((name) => {
     const definition = resolveInterface(name, typeNodes, cache);
     if (definition) {
       interfaces[name] = definition;
+      definition.fields.forEach((field) => gatherInterfaceNames(field.type, names));
     }
   });
   return interfaces;

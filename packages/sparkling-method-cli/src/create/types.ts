@@ -19,4 +19,6 @@ export interface ModuleConfig {
   moduleName: string;
   projectName: string;
   androidDsl: AndroidDsl;
+  /** Lets `sparkling autolink` find the pod. */
+  ios?: { moduleName: string; podspecPath: string };
 }

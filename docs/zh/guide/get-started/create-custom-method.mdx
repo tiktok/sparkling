@@ -38,7 +38,11 @@ sparkling-my-greeting/
   "name": "sparkling-my-greeting",
   "packageName": "com.tiktok.sparkling.methods.mygreeting",
   "moduleName": "MyGreeting",
-  "androidDsl": "kts"
+  "androidDsl": "kts",
+  "ios": {
+    "moduleName": "MyGreeting",
+    "podspecPath": "ios/Sparkling-MyGreeting.podspec"
+  }
 }
 ```
 
@@ -101,7 +105,7 @@ npx sparkling-method-cli codegen
 | 生成文件 | 描述 |
 | --- | --- |
 | `android/.../AbsMyGreetingHelloMethodIDL.kt` | 带有类型化输入/输出模型的抽象 Kotlin 类 |
-| `ios/.../SPKMyGreetingHelloMethodIDL.swift` | 带有类型化参数/结果模型的 Swift 类 |
+| `ios/.../HelloIDL.swift` | 带有类型化参数/结果模型的 Swift 类 |
 | `src/my-greeting/my-greeting.ts` | TypeScript 实现（调用 `pipe.call(...)`） |
 | `generated/metadata/my-greeting.json` | 工具链使用的元数据 |
 | `index.ts` | 更新后的导出 |
@@ -148,30 +152,31 @@ class MyGreetingHelloMethod : AbsMyGreetingHelloMethodIDL() {
 创建继承生成类的具体实现：
 
 ```swift
-// ios/Sources/Core/MyGreetingHelloMethod.swift
+// ios/Source/Core/MyGreeting/Hello/HelloMethod.swift
 import SparklingMethod
 
-class MyGreetingHelloMethod: SPKMyGreetingHelloMethodIDL {
-
-    override func execute(
-        params: SPKMyGreetingHelloParamModel,
-        callback: MethodCallback?
+@objc(MyGreetingHelloMethod)
+public final class MyGreetingHelloMethod: SPKHelloMethod {
+    public override func invoke(
+        withParamModel paramModel: SPKMethodModel?,
+        completionHandler: SPKMethodCompletionHandler?
     ) {
-        let name = params.name
-        let style = params.style ?? "formal"
-
-        let greeting: String
-        switch style {
-        case "casual":
-            greeting = "Hey \(name)!"
-        default:
-            greeting = "Hello, \(name). How do you do?"
+        guard let params = paramModel as? SPKHelloMethodParamModel, let name = params.name else {
+            completionHandler?(nil, SPKMethodStatus(statusCode: .invalidParameter))
+            return
         }
-
-        callback?.success(data: ["greeting": greeting])
+        let result: SPKHelloMethodResultModel = SPKHelloMethodResultModel()
+        result.greeting = params.style == "casual" ? "Hey \(name)!" : "Hello, \(name). How do you do?"
+        completionHandler?(result, nil)
     }
 }
+
+@SPKGlobalMethod
+extension MyGreetingHelloMethod {}
 ```
+
+`@SPKGlobalMethod` 负责注册方法，生成的 podspec 已经配置好它的编译插件。
+result model 对应 JavaScript 收到的 `data`。要返回失败，请传入 `SPKMethodStatus`，不传 result。
 
 ### 构建并通过 autolink 测试
 
