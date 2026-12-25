@@ -131,6 +131,44 @@ describe('sparkling-method cli', () => {
 
       const swiftContent = await fs.readFile(swiftPath, 'utf8');
       expect(swiftContent).toContain('class SPKShowToastMethodResultModel');
+      expect(swiftContent).toContain('open class SPKShowToastMethod: SPKMethod {');
+      expect(swiftContent).toContain('@objc public var message: String?');
+      expect(swiftContent).toContain('@objc public var duration: Double = 2000');
+      expect(swiftContent).toContain('@objc public var count: NSNumber?');
+      expect(swiftContent).toContain('["message"]');
+      expect(swiftContent).not.toContain('PipeMethod');
+    });
+  });
+
+  it('writes Swift defaults, nested models and arrays of models', async () => {
+    await withTempDir(async (cwd) => {
+      await fs.writeJson(path.join(cwd, 'module.config.json'), { packageName: 'com.example', moduleName: 'demo' });
+      await fs.outputFile(
+        path.join(cwd, 'src', 'method.d.ts'),
+        `interface Item { id: string; }
+interface HelloRequest {
+  /** @default "formal" */
+  style?: 'formal' | 'casual';
+  item: Item;
+  items?: Item[];
+  tags?: string[];
+}
+interface HelloResponse { code: number; msg: string; data?: { greeting: string }; }
+declare function hello(params: HelloRequest, callback: (res: HelloResponse) => void): void;`
+      );
+
+      await runCodegen({ src: 'src' });
+
+      const swift = await fs.readFile(path.join(cwd, 'ios', 'Source', 'Core', 'Demo', 'Hello', 'HelloIDL.swift'), 'utf8');
+      expect(swift).toContain('@objc public var style: String = "formal"');
+      expect(swift).toContain('@objc public var item: SPKHelloMethodItemModel?');
+      expect(swift).toContain('@objc public var tags: [String]?');
+      expect(swift).toContain('class SPKHelloMethodItemModel: SPKMethodModel');
+      expect(swift).toContain('class func itemsJSONTransformer()');
+      expect(swift).toContain('arrayTransformer(withModelClass: SPKHelloMethodItemModel.self)');
+      expect(swift).toMatch(/class SPKHelloMethodResultModel: SPKMethodModel {\s+@objc public var greeting: String\?/);
+      expect(swift).not.toContain('public var code');
+      expect(swift).not.toMatch(/&\w+;|&#/);
     });
   });
 });
