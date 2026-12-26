@@ -12,6 +12,7 @@ export interface CopyAssetsOptions {
   platform?: 'android' | 'ios';
   androidDest?: string;
   iosDest?: string;
+  explicitDestinations?: Partial<Record<'android' | 'ios', boolean>>;
   cwd: string;
 }
 
@@ -32,13 +33,13 @@ export async function copyAssets(options: CopyAssetsOptions): Promise<void> {
   };
   if (isVerboseEnabled()) verboseLog(`Copy assets source: ${source}`);
 
-  for (const [platform, destination] of Object.entries(targets)) {
+  for (const platform of ['android', 'ios'] as const) {
     if (options.platform && platform !== options.platform) continue;
-    const dest = path.resolve(options.cwd, destination);
-    // A single-platform app may still declare both default paths in app.config.ts.
-    // Preserve custom destinations outside the conventional host directories.
+    const dest = path.resolve(options.cwd, targets[platform]);
+    // CLI overrides can create staging directories. A single-platform app's
+    // config may still declare paths for both hosts.
     const host = path.resolve(options.cwd, platform);
-    if (dest.startsWith(host + path.sep) && !fs.existsSync(host)) continue;
+    if (!options.explicitDestinations?.[platform] && dest.startsWith(host + path.sep) && !fs.existsSync(host)) continue;
     console.log(ui.info(`Copying ${relativeTo(options.cwd, source)} -> ${relativeTo(options.cwd, dest)}`));
     copyDir(source, dest);
   }

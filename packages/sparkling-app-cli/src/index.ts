@@ -80,13 +80,17 @@ program
   .option('--source <path>', 'Path to compiled assets', 'dist')
   .option('--android-dest <path>', 'Android asset destination', 'android/app/src/main/assets')
   .option('--ios-dest <path>', 'iOS asset destination', 'ios/LynxResources/Assets')
-  .action(async opts => {
+  .action(async (opts, command: Command) => {
     const cwd = process.cwd();
     await copyAssets({
       cwd,
       source: opts.source,
       androidDest: opts.androidDest,
       iosDest: opts.iosDest,
+      explicitDestinations: {
+        android: command.getOptionValueSource('androidDest') === 'cli',
+        ios: command.getOptionValueSource('iosDest') === 'cli',
+      },
     });
   });
 
