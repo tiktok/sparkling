@@ -40,7 +40,7 @@ import {
   validateTemplate,
 } from "./create-app/template-manager";
 import type { CreateSparklingAppOptions } from "./create-app/types";
-import { PLATFORMS, removeUnselectedPlatformScripts } from './create-app/platforms';
+import { configurePlatformScripts, PLATFORMS } from './create-app/platforms';
 import {
   askAdditionalTools,
   askAndroidDsl,
@@ -306,7 +306,7 @@ export async function createSparklingApp(
         ) as Record<string, unknown>;
 
         packageJson.version = "1.0.0";
-        removeUnselectedPlatformScripts(packageJson.scripts as Record<string, string> | undefined, platforms);
+        configurePlatformScripts(packageJson.scripts as Record<string, string> | undefined, platforms);
 
         if (devTools.includes("testing")) {
           const scripts = (packageJson.scripts ?? {}) as Record<string, string>;

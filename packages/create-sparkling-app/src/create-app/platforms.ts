@@ -14,14 +14,26 @@ export function parsePlatforms(value: string): Platform[] {
   return PLATFORMS.filter(platform => requested.includes(platform));
 }
 
-export function removeUnselectedPlatformScripts(
+export function configurePlatformScripts(
   scripts: Record<string, string> | undefined,
   platforms: readonly Platform[],
 ): void {
+  if (!scripts) return;
   for (const platform of PLATFORMS) {
-    if (!platforms.includes(platform) && scripts) {
+    if (!platforms.includes(platform)) {
       delete scripts[`build:${platform}`];
       delete scripts[`run:${platform}`];
     }
+  }
+
+  // Only rewrite the starter's standard script. Custom templates may provide their own linker.
+  if (scripts.autolink !== 'sparkling-app-cli autolink') return;
+  const android = platforms.includes('android');
+  const ios = platforms.includes('ios');
+  if (android && ios) return;
+  if (!android && !ios) {
+    delete scripts.autolink;
+  } else {
+    scripts.autolink += ` --platform ${android ? 'android' : 'ios'}`;
   }
 }

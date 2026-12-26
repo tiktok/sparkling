@@ -5,6 +5,7 @@ import fs from 'fs-extra';
 import path from 'node:path';
 import os from 'node:os';
 import { autolink } from '../commands/autolink';
+import { copyAssets } from '../commands/copy-assets';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -156,6 +157,24 @@ describe('autolink', () => {
 
   afterEach(() => {
     fs.removeSync(cwd);
+  });
+
+  it.each(['android', 'ios'] as const)('keeps a %s-only project single-platform after autolink and copy-assets', async platform => {
+    scaffoldProject(cwd);
+    const omitted = path.join(cwd, platform === 'android' ? 'ios' : 'android');
+    fs.removeSync(omitted);
+    const [registry, assets] = platform === 'android'
+      ? ['android/app/src/main/java/com/test/app/SparklingAutolink.kt', 'android/app/src/main/assets']
+      : ['ios/SparklingGo/SparklingGo/SparklingAutolink.swift', 'ios/LynxResources/Assets'];
+
+    await autolink({ cwd, platform });
+    expect(fs.existsSync(path.join(cwd, registry))).toBe(true);
+    expect(fs.existsSync(omitted)).toBe(false);
+
+    fs.outputFileSync(path.join(cwd, 'dist/main.lynx.bundle'), 'bundle');
+    await copyAssets({ cwd });
+    expect(fs.readFileSync(path.join(cwd, assets, 'main.lynx.bundle'), 'utf8')).toBe('bundle');
+    expect(fs.existsSync(omitted)).toBe(false);
   });
 
   // ── One module ──────────────────────────────────────────────────────────

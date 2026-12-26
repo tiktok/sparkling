@@ -30,13 +30,13 @@ describe('createSparklingApp', () => {
     fs.rmSync(work, { recursive: true, force: true });
   });
 
-  function createMinimalTemplate(): string {
+  function createMinimalTemplate(autolink = 'sparkling-app-cli autolink'): string {
     const template = path.join(work, 'template');
     fs.mkdirSync(template, { recursive: true });
     fs.writeFileSync(
       path.join(template, 'package.json'),
       `${JSON.stringify({ name: 'template-app', version: '0.0.0', scripts: {
-        build: 'sparkling build', 'run:android': 'sparkling run:android',
+        autolink, build: 'sparkling build', 'run:android': 'sparkling run:android',
         'run:ios': 'sparkling run:ios', 'build:harmony': 'node harmony/build.mjs',
         'run:harmony': 'node harmony/build.mjs --run',
       } }, null, 2)}\n`,
@@ -119,10 +119,15 @@ describe('createSparklingApp', () => {
   });
 
   it.each([
-    [undefined, ['android', 'ios']],
-    ['android,ios,harmony', ['android', 'ios', 'harmony']],
-    ['harmony', ['harmony']],
-  ] as const)('copies only selected platform hosts (%s)', async (platforms, expected) => {
+    [undefined, ['android', 'ios'], 'sparkling-app-cli autolink'],
+    ['android,ios', ['android', 'ios'], 'sparkling-app-cli autolink'],
+    ['android,ios,harmony', ['android', 'ios', 'harmony'], 'sparkling-app-cli autolink'],
+    ['ios', ['ios'], 'sparkling-app-cli autolink --platform ios'],
+    ['android', ['android'], 'sparkling-app-cli autolink --platform android'],
+    ['ios,harmony', ['ios', 'harmony'], 'sparkling-app-cli autolink --platform ios'],
+    ['android,harmony', ['android', 'harmony'], 'sparkling-app-cli autolink --platform android'],
+    ['harmony', ['harmony'], undefined],
+  ] as const)('copies only selected platform hosts and scopes autolink (%s)', async (platforms, expected, autolink) => {
     const template = createMinimalTemplate();
     await createSparklingApp({
       args: { name: 'selected-app' }, cwd: work,
@@ -130,6 +135,7 @@ describe('createSparklingApp', () => {
     });
     const app = path.join(work, 'selected-app');
     const scripts = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')).scripts;
+    expect(scripts.autolink).toBe(autolink);
     for (const platform of ['android', 'ios', 'harmony']) {
       const selected = (expected as readonly string[]).includes(platform);
       expect(fs.existsSync(path.join(app, platform))).toBe(selected);
@@ -137,6 +143,16 @@ describe('createSparklingApp', () => {
     }
     expect(Boolean(scripts['build:harmony'])).toBe((expected as readonly string[]).includes('harmony'));
     expect(fs.existsSync(path.join(app, 'assets/harmony/marker.txt'))).toBe(true);
+  });
+
+  it('leaves custom autolink scripts alone', async () => {
+    const template = createMinimalTemplate('node custom-autolink.js');
+    await createSparklingApp({
+      args: { name: 'custom-app' }, cwd: work,
+      flags: { template, platforms: 'ios', yes: true, install: false, git: false, pm: 'npm' },
+    });
+    const pkg = JSON.parse(fs.readFileSync(path.join(work, 'custom-app/package.json'), 'utf8'));
+    expect(pkg.scripts.autolink).toBe('node custom-autolink.js');
   });
 
   it('validates platform flags before overwriting an existing directory', async () => {
