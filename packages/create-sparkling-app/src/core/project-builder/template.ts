@@ -114,6 +114,7 @@ export async function copyTemplateWithVariables({
   renameFiles = { gitignore: '.gitignore' },
   skipFiles = [],
   skipRootFiles = [],
+  templateRoot = from,
   to,
   variables = {},
   version,
@@ -127,6 +128,8 @@ export async function copyTemplateWithVariables({
   skipFiles?: string[];
   /** Names skipped only at this copy's root, not in nested resource directories. */
   skipRootFiles?: string[];
+  /** Original source directory, retained while descending into subdirectories. */
+  templateRoot?: string;
   to: string;
   variables?: VariablesMap;
   version?: Record<string, string> | string;
@@ -147,14 +150,17 @@ export async function copyTemplateWithVariables({
   }
 
   const allSkipFiles = new Set(['dist', 'node_modules', 'Pods', '.gradle', '.sparkling', ...skipFiles, ...skipRootFiles]);
-  // Local Harmony templates may already have been opened or built in DevEco Studio.
-  if (fs.existsSync(path.join(from, 'hvigorfile.ts'))) {
-    for (const generated of ['oh_modules', '.hvigor', '.cxx', 'build', 'BuildProfile.ets', '.idea', '.preview', 'local.properties']) {
-      allSkipFiles.add(generated);
+  const relativeDir = path.relative(templateRoot, from);
+  if (relativeDir.split(path.sep)[0] === 'harmony') {
+    // Local Harmony templates may already have been opened or built in DevEco Studio.
+    if (fs.existsSync(path.join(from, 'hvigorfile.ts'))) {
+      for (const generated of ['oh_modules', '.hvigor', '.cxx', 'build', 'BuildProfile.ets', '.idea', '.preview', 'local.properties']) {
+        allSkipFiles.add(generated);
+      }
     }
-  }
-  if (from.endsWith(path.join('entry', 'src', 'main', 'resources', 'rawfile'))) {
-    allSkipFiles.add('sparkling');
+    if (relativeDir === path.join('harmony', 'entry', 'src', 'main', 'resources', 'rawfile')) {
+      allSkipFiles.add('sparkling');
+    }
   }
 
   fs.mkdirSync(to, { recursive: true });
@@ -189,6 +195,7 @@ export async function copyTemplateWithVariables({
         from: srcFile,
         renameFiles,
         skipFiles,
+        templateRoot,
         to: distFile,
         variables,
       });

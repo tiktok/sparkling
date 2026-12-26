@@ -82,6 +82,42 @@ describe('createSparklingApp', () => {
     expect(appConfig).not.toContain('{{packageNamespace}}');
   });
 
+  it('preserves Android resources with the same suffix as generated HarmonyOS bundles', async () => {
+    const template = createMinimalTemplate();
+    fs.rmSync(path.join(template, 'harmony'), { recursive: true });
+    const brand = 'android/entry/src/main/resources/rawfile/sparkling/brand.txt';
+    fs.mkdirSync(path.dirname(path.join(template, brand)), { recursive: true });
+    fs.writeFileSync(path.join(template, brand), 'custom brand');
+    await createSparklingApp({
+      args: { name: 'custom-app' }, cwd: work,
+      flags: { template, yes: true, install: false, git: false, pm: 'npm' },
+    });
+    expect(fs.readFileSync(path.join(work, 'custom-app', brand), 'utf8')).toBe('custom brand');
+  });
+
+  it('only filters DevEco outputs and generated bundles inside the top-level HarmonyOS host', async () => {
+    const template = createMinimalTemplate();
+    const rawfile = 'entry/src/main/resources/rawfile';
+    for (const host of ['harmony', 'android', 'assets/harmony']) {
+      const dir = path.join(template, host);
+      fs.writeFileSync(path.join(dir, 'hvigorfile.ts'), '');
+      fs.mkdirSync(path.join(dir, 'build'));
+      fs.mkdirSync(path.join(dir, rawfile, 'sparkling'), { recursive: true });
+      fs.writeFileSync(path.join(dir, rawfile, 'sparkling/main.lynx.bundle'), 'bundle');
+      fs.writeFileSync(path.join(dir, rawfile, 'keep.txt'), 'keep');
+    }
+    await createSparklingApp({
+      args: { name: 'mixed-app' }, cwd: work,
+      flags: { template, platforms: 'android,harmony', yes: true, install: false, git: false, pm: 'npm' },
+    });
+    for (const host of ['harmony', 'android', 'assets/harmony']) {
+      const dir = path.join(work, 'mixed-app', host);
+      expect(fs.existsSync(path.join(dir, 'build'))).toBe(host !== 'harmony');
+      expect(fs.existsSync(path.join(dir, rawfile, 'sparkling/main.lynx.bundle'))).toBe(host !== 'harmony');
+      expect(fs.readFileSync(path.join(dir, rawfile, 'keep.txt'), 'utf8')).toBe('keep');
+    }
+  });
+
   it.each([
     [undefined, ['android', 'ios']],
     ['android,ios,harmony', ['android', 'ios', 'harmony']],
