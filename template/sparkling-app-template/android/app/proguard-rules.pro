@@ -82,3 +82,9 @@
     *;
 }
 # LYNX END
+# Sparkling autolink discovers methods by class name. The bridge reflects
+# on parameter/result interfaces, annotations and the generic IDL signature.
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,AnnotationDefault
+-keep class * implements com.tiktok.sparkling.method.registry.core.IDLBridgeMethod { *; }
+-keep interface * extends com.tiktok.sparkling.method.registry.core.model.idl.IDLMethodBaseModel { *; }
+-keep @interface com.tiktok.sparkling.method.registry.core.annotation.** { *; }

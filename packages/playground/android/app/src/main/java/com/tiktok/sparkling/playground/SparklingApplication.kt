@@ -35,7 +35,7 @@ import com.tiktok.sparkling.playground.depend.AppPermissionDepend
 import com.tiktok.sparkling.playground.depend.AppThreadPoolDepend
 
 class SparklingApplication : Application() {
-    private val debugHooks by lazy { createPlaygroundDebugHooks() }
+    internal val debugHooks by lazy { createPlaygroundDebugHooks() }
 
     override fun onCreate() {
         super.onCreate()

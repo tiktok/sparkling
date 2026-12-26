@@ -5,7 +5,7 @@ plugins {
     jacoco
 }
 
-apply(plugin = "org.lynxsdk.library-build")
+apply(plugin = "org.lynxsdk.lynx.library-build")
 
 tasks.matching { it.name.startsWith("kaptGenerateStubs") }.configureEach {
     if (this is org.jetbrains.kotlin.gradle.tasks.KotlinCompile) {

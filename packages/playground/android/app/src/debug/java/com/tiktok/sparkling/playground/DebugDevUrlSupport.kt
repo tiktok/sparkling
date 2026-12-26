@@ -17,8 +17,6 @@ import com.tiktok.sparkling.SparklingContext
 import com.tiktok.sparkling.SparklingUIProvider
 import com.tiktok.sparkling.debugtool.SparklingDebugTool
 
-internal const val DEFAULT_MAIN_BUNDLE_SOURCE = "main.lynx.bundle"
-
 object DebugDevUrlSupport {
     fun currentMainBundleSource(context: Context): String = SparklingDebugTool.getDevUrl(context, DEFAULT_MAIN_BUNDLE_SOURCE)
 

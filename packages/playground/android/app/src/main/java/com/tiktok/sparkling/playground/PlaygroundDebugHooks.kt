@@ -4,11 +4,19 @@
 package com.tiktok.sparkling.playground
 
 import android.app.Application
+import android.content.Context
+import com.tiktok.sparkling.SparklingContext
 import com.tiktok.sparkling.hybridkit.config.SparklingHybridConfig
 import com.tiktok.sparkling.hybridkit.config.SparklingLynxConfig
 
 interface PlaygroundDebugHooks {
     fun onApplicationCreate(application: Application)
+
+    fun configureMainPage(
+        context: Context,
+        page: SparklingContext,
+        initialDataJson: String,
+    ) {}
 
     fun configureLynxConfig(builder: SparklingLynxConfig.Builder) {}
 

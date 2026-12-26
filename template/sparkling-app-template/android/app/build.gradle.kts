@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.kapt)
 }
 
-apply(plugin = "org.lynxsdk.library-build")
+apply(plugin = "org.lynxsdk.lynx.library-build")
 
 android {
     namespace = "com.example.sparkling.go"
@@ -96,7 +96,15 @@ dependencies {
     implementation(libs.fresco.webp.support)
     implementation(libs.fresco.animated.base)
 
-//    kapt(libs.lynx.processor)
+    implementation(libs.lynx)
+    implementation(libs.lynx.jssdk)
+    implementation(libs.primjs)
+    implementation(libs.lynx.service.image)
+    implementation(libs.lynx.service.http)
+    implementation(libs.lynx.service.log)
+    debugImplementation(libs.lynx.devtool)
+    debugImplementation(libs.lynx.service.devtool)
+    kapt(libs.lynx.processor)
 
     debugImplementation("com.tiktok.sparkling:sparkling-debug-tool:2.1.0-rc.12")
 

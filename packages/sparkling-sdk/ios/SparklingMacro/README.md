@@ -27,6 +27,9 @@ import SparklingMacro
 Add `SparklingMacro` to your `Podfile`:
 
 ```ruby
+source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
+source 'https://cdn.cocoapods.org/'
+
 pod 'SparklingMacro'
 ```
 

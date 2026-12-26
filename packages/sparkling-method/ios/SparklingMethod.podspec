@@ -13,7 +13,6 @@ Pod::Spec.new do |s|
   # The Swift macro host plugin is built from source on the installing machine,
   # so no prebuilt binary is shipped and it matches the host architecture.
   s.prepare_command  = 'bash Scripts/build_cocoapods_macro.sh'
-  s.preserve_paths   = 'Release/SparklingMethodMacroPlugin'
 
   s.subspec 'Core' do |core|
     core.frameworks = 'WebKit'
@@ -37,6 +36,9 @@ Pod::Spec.new do |s|
 
   s.subspec 'Macros' do |macros|
     macros.dependency 'SparklingMethod/Core'
+    # Subspecs do not inherit preserve_paths. Without this line, CocoaPods deletes
+    # the plugin in apps that only install subspecs.
+    macros.preserve_paths = 'Release/SparklingMethodMacroPlugin'
     macros.source_files = 'Sources/SparklingMethodMacros/SPKGlobalMethod.swift'
   end
 

@@ -17,10 +17,10 @@ Pod::Spec.new do |s|
 
   s.subspec 'RegisterMacro' do |register_macro|
     register_macro.source_files = 'Sources/RegisterMacro/**/*.{swift,m,mm,h}'
+    # Subspecs do not inherit preserve_paths.
+    register_macro.preserve_paths = 'Release/SparklingMacro'
   end
   
-  s.preserve_paths = 'Release/SparklingMacro'
-
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'SWIFT_COMPILATION_MODE' => 'wholemodule',
