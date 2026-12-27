@@ -52,13 +52,15 @@ export async function createPackageJson(projectName: string, targetDir: string):
     name: normalized,
     version: '0.1.0',
     private: true,
+    main: 'dist/index.js',
+    types: 'dist/index.d.ts',
     scripts: {
       build: 'tsc',
       codegen: 'npx sparkling-method-cli codegen',
       test: 'echo "Add your tests"',
     },
-    files: ['dist', 'android', 'ios', 'generated', 'module.config.json'],
-    devDependencies: {},
+    files: ['index.ts', 'src', 'dist', 'android', 'ios', 'generated', 'module.config.json'],
+    devDependencies: { typescript: '^5.8.3' },
     // The generated TypeScript imports the pipe from this package.
     dependencies: { 'sparkling-method': `^${cliVersion}` },
   };

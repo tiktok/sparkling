@@ -123,6 +123,7 @@ export interface TypeScriptFieldView {
   optional: boolean;
   description?: string;
   defaultValue?: string;
+  hasComment?: boolean;
   jsType?: string;
   isLast: boolean;
 }

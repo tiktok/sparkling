@@ -11,8 +11,12 @@ Sparkling Method 是一个在 Android 和 iOS 上都能工作的类型化 JS 与
 使用 `sparkling-method-cli` 创建新的 Method 模块：
 
 ```bash
-npx sparkling-method-cli init my-greeting
+npx sparkling-method-cli init sparkling-my-greeting \
+  --package-name com.tiktok.sparkling.methods.mygreeting \
+  --module-name MyGreeting
 ```
+
+包名必须以 `sparkling-` 开头，因为 autolink 只查找带这个前缀的包。
 
 这会创建一个 `sparkling-my-greeting/` 目录：
 
@@ -21,10 +25,8 @@ sparkling-my-greeting/
 ├── package.json
 ├── module.config.json        # 模块元数据（包名、模块名等）
 ├── tsconfig.json
-├── index.ts                  # 主入口导出
 ├── src/
-│   └── my-greeting/
-│       └── my-greeting.d.ts  # TypeScript 声明文件（需要你编辑）
+│   └── method.d.ts           # TypeScript 声明文件（需要你编辑）
 ├── android/
 │   └── ...                   # Android 工程结构（稍后生成）
 └── ios/
@@ -35,14 +37,14 @@ sparkling-my-greeting/
 
 ```json
 {
-  "name": "sparkling-my-greeting",
   "packageName": "com.tiktok.sparkling.methods.mygreeting",
   "moduleName": "MyGreeting",
   "androidDsl": "kts",
   "ios": {
     "moduleName": "MyGreeting",
     "podspecPath": "ios/Sparkling-MyGreeting.podspec"
-  }
+  },
+  "projectName": "sparkling-my-greeting"
 }
 ```
 
@@ -52,7 +54,7 @@ sparkling-my-greeting/
 你只需编写**函数声明**和**接口** —— 不需要写实现。
 
 ```ts
-// src/my-greeting/my-greeting.d.ts
+// src/method.d.ts
 
 export interface HelloRequest {
   /** 要问候的名称 */
@@ -97,7 +99,8 @@ declare function hello(
 
 ```bash
 cd sparkling-my-greeting
-npx sparkling-method-cli codegen
+npm install
+npm run codegen
 ```
 
 这会读取 `src/` 下的所有 `.d.ts` 文件并生成：
@@ -106,8 +109,8 @@ npx sparkling-method-cli codegen
 | --- | --- |
 | `android/.../AbsMyGreetingHelloMethodIDL.kt` | 带有类型化输入/输出模型的抽象 Kotlin 类 |
 | `ios/.../HelloIDL.swift` | 带有类型化参数/结果模型的 Swift 类 |
-| `src/my-greeting/my-greeting.ts` | TypeScript 实现（调用 `pipe.call(...)`） |
-| `generated/metadata/my-greeting.json` | 工具链使用的元数据 |
+| `src/hello/hello.ts` | TypeScript 实现（调用 `pipe.call(...)`） |
+| `generated/metadata/hello.json` | 工具链使用的元数据 |
 | `index.ts` | 更新后的导出 |
 
 **不应手动编辑生成的文件。** 如果需要更改 API，
@@ -229,7 +232,7 @@ hello({ name: 'Sparkling', style: 'casual' }, (res) => {
 
 当 Method 准备好发布时：
 
-1. 更新 `package.json` 中的版本号和元数据
+1. 更新 `package.json` 中的版本号和元数据，并删除 `"private": true`
 2. 确认 `files` 字段包含所有必要的产物：
 
 ```json

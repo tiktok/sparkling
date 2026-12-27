@@ -11,8 +11,12 @@ A Sparkling Method is a typed JS ↔ native bridge package that works on both An
 Use the `sparkling-method-cli` to scaffold a new method module:
 
 ```bash
-npx sparkling-method-cli init my-greeting
+npx sparkling-method-cli init sparkling-my-greeting \
+  --package-name com.tiktok.sparkling.methods.mygreeting \
+  --module-name MyGreeting
 ```
+
+The package name must start with `sparkling-`, because autolink only looks for packages with that prefix.
 
 This creates a `sparkling-my-greeting/` directory:
 
@@ -21,10 +25,8 @@ sparkling-my-greeting/
 ├── package.json
 ├── module.config.json        # Module metadata (package name, module name, etc.)
 ├── tsconfig.json
-├── index.ts                  # Main exports
 ├── src/
-│   └── my-greeting/
-│       └── my-greeting.d.ts  # TypeScript declarations (you edit this)
+│   └── method.d.ts           # TypeScript declarations (you edit this)
 ├── android/
 │   └── ...                   # Android project structure (generated later)
 └── ios/
@@ -35,14 +37,14 @@ The `module.config.json` defines module metadata used by both codegen and autoli
 
 ```json
 {
-  "name": "sparkling-my-greeting",
   "packageName": "com.tiktok.sparkling.methods.mygreeting",
   "moduleName": "MyGreeting",
   "androidDsl": "kts",
   "ios": {
     "moduleName": "MyGreeting",
     "podspecPath": "ios/Sparkling-MyGreeting.podspec"
-  }
+  },
+  "projectName": "sparkling-my-greeting"
 }
 ```
 
@@ -52,7 +54,7 @@ Edit the `.d.ts` file under `src/` to declare your method's API.
 You only write **function declarations** and **interfaces** — no implementation.
 
 ```ts
-// src/my-greeting/my-greeting.d.ts
+// src/method.d.ts
 
 export interface HelloRequest {
   /** The name to greet */
@@ -97,7 +99,8 @@ Generate all platform code from your declarations:
 
 ```bash
 cd sparkling-my-greeting
-npx sparkling-method-cli codegen
+npm install
+npm run codegen
 ```
 
 This reads all `.d.ts` files under `src/` and generates:
@@ -106,8 +109,8 @@ This reads all `.d.ts` files under `src/` and generates:
 | --- | --- |
 | `android/.../AbsMyGreetingHelloMethodIDL.kt` | Abstract Kotlin class with typed input/output models |
 | `ios/.../HelloIDL.swift` | Swift class with typed parameter/result models |
-| `src/my-greeting/my-greeting.ts` | TypeScript implementation (calls `pipe.call(...)`) |
-| `generated/metadata/my-greeting.json` | Metadata for tooling |
+| `src/hello/hello.ts` | TypeScript implementation (calls `pipe.call(...)`) |
+| `generated/metadata/hello.json` | Metadata for tooling |
 | `index.ts` | Updated exports |
 
 **Do NOT manually edit generated files.** If you need to change the API,
@@ -230,7 +233,7 @@ hello({ name: 'Sparkling', style: 'casual' }, (res) => {
 
 When the method is ready for distribution:
 
-1. Update `package.json` version and metadata
+1. Update `package.json` version and metadata, and remove `"private": true`
 2. Verify `files` field includes all necessary artifacts:
 
 ```json
