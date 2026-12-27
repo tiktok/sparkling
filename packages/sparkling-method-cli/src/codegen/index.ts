@@ -44,7 +44,7 @@ export async function runCodegen(options: CodegenOptions = {}): Promise<void> {
     parsedMethods.push(...parsed);
   }
 
-  // Generated declarations live under src too. Prefer the ones written by the user.
+  // Older versions generated a .d.ts file under src. Prefer the declarations written by the user.
   const methods = parsedMethods.filter((method) => {
     const kebabName = toKebabCase(method.name);
     const generatedPath = path.join(projectRoot, 'src', kebabName, `${kebabName}.d.ts`);

@@ -71,11 +71,3 @@ export interface {{name}} {
 }
 
 {{/responseInterface}}
-/**
- * {{methodName}} method
-{{#hasRequestParams}}
- * @param params - The request parameters
-{{/hasRequestParams}}
- * @param callback - Callback function to handle the response
- */
-declare function {{methodCamelCase}}({{#hasRequestParams}}params: {{requestInterface.name}}, {{/hasRequestParams}}callback: (result: {{responseInterface.name}}) => void): void;
