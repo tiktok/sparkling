@@ -1,5 +1,5 @@
-import pipe from '{{packageName}}';
-import type { {{requestInterface.name}}, {{responseInterface.name}}{{#extraInterfaces}}, {{name}}{{/extraInterfaces}} } from './{{methodName}}.d';
+import pipe from 'sparkling-method';
+import type { {{requestInterface.name}}, {{responseInterface.name}}{{#extraInterfaces}}, {{name}}{{/extraInterfaces}} } from './{{methodKebab}}.d';
 
 /**
  * {{methodName}} method
@@ -14,6 +14,7 @@ import type { {{requestInterface.name}}, {{responseInterface.name}}{{#extraInter
 {{/validationRules}}
  */
 export function {{methodCamelCase}}({{#hasRequestParams}}params: {{requestInterface.name}}, {{/hasRequestParams}}callback: (result: {{responseInterface.name}}) => void): void {
+{{#hasRequestParams}}
     // Parameter validation
     if (!params) {
         const errorResponse: {{responseInterface.name}} = {
@@ -29,6 +30,7 @@ export function {{methodCamelCase}}({{#hasRequestParams}}params: {{requestInterf
         return;
     }
 
+{{/hasRequestParams}}
 {{#validationRules}}
 {{#field}}
 {{^jsType}}
@@ -36,13 +38,13 @@ export function {{methodCamelCase}}({{#hasRequestParams}}params: {{requestInterf
 {{/jsType}}
 {{#jsType}}
     // type-check validation for {{field}}
-    if (!params.{{field}} || typeof params.{{field}} !== '{{jsType}}'{{#trimValue}} || !params.{{field}}.trim(){{/trimValue}}) {
-        const errorResponse: {{../responseInterface.name}} = {
+    if (params.{{field}} === null || typeof params.{{field}} !== '{{jsType}}'{{#trimValue}} || !params.{{field}}.trim(){{/trimValue}}) {
+        const errorResponse: {{responseInterface.name}} = {
             code: -1,
-            msg: '{{errorMessage}}',
-{{#../hasResponseData}}
+            msg: '{{{errorMessage}}}',
+{{#hasResponseData}}
             data: undefined,
-{{/../hasResponseData}}
+{{/hasResponseData}}
         };
         if (typeof callback === 'function') {
             callback(errorResponse);
@@ -62,7 +64,7 @@ export function {{methodCamelCase}}({{#hasRequestParams}}params: {{requestInterf
     // Pipe call
     pipe.call('{{pipeCall.methodString}}', {
 {{#pipeCall.params}}
-        {{.}},
+        {{{.}}},
 {{/pipeCall.params}}
     }, (v: unknown) => {
         // Type assertion and response normalization

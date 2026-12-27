@@ -4,6 +4,7 @@
 import fs from 'fs-extra';
 import os from 'os';
 import path from 'path';
+import ts from 'typescript';
 import * as p from '@clack/prompts';
 import { runInit } from '../create';
 import { runCodegen } from '../codegen';
@@ -137,6 +138,61 @@ describe('sparkling-method cli', () => {
       expect(swiftContent).toContain('@objc public var count: NSNumber?');
       expect(swiftContent).toContain('["message"]');
       expect(swiftContent).not.toContain('PipeMethod');
+    });
+  });
+
+  it('writes TypeScript that compiles', async () => {
+    await withTempDir(async (cwd) => {
+      await fs.writeJson(path.join(cwd, 'module.config.json'), { packageName: 'com.example', moduleName: 'demo' });
+      await fs.outputFile(
+        path.join(cwd, 'src', 'method.d.ts'),
+        `interface Item { id: string; }
+interface SayHelloRequest {
+  /** @default "formal" */
+  style?: 'formal' | 'casual';
+  name: string;
+  count: number;
+  item: Item;
+}
+interface SayHelloResponse { code: number; msg: string; data?: { greeting: string }; }
+interface PingResponse { code: number; msg: string; }
+interface SaveRequest { item: Item; }
+declare function sayHello(params: SayHelloRequest, callback: (res: SayHelloResponse) => void): void;
+declare function ping(callback: (res: PingResponse) => void): void;
+declare function save(params: SaveRequest, callback: (res: PingResponse) => void): void;`
+      );
+
+      await runCodegen({ src: 'src' });
+
+      await fs.outputFile(
+        path.join(cwd, 'pipe.ts'),
+        'export default { call(_name: string, _params: unknown, _callback: (value: unknown) => void): void {} };'
+      );
+      await fs.outputFile(
+        path.join(cwd, 'use.ts'),
+        `import { ping, save, sayHello, type Item } from './index';
+const item: Item = { id: 'a' };
+sayHello({ name: 'Ada', count: 0, item }, (res) => res.data?.greeting);
+ping((res) => res.code);
+save({ item }, (res) => res.msg);`
+      );
+      const program = ts.createProgram([path.join(cwd, 'use.ts')], {
+        noEmit: true,
+        strict: true,
+        target: ts.ScriptTarget.ES2020,
+        module: ts.ModuleKind.CommonJS,
+        lib: ['lib.es2020.d.ts', 'lib.dom.d.ts'],
+        types: [],
+        baseUrl: cwd,
+        paths: { 'sparkling-method': ['./pipe.ts'] }
+      });
+      const errors = ts.getPreEmitDiagnostics(program)
+        .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '));
+      expect(errors).toEqual([]);
+
+      // 0 is a valid number.
+      const implementation = await fs.readFile(path.join(cwd, 'src', 'say-hello', 'say-hello.ts'), 'utf8');
+      expect(implementation).not.toContain('!params.count');
     });
   });
 

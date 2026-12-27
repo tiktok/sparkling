@@ -57,7 +57,7 @@ export function buildTypeScriptView(method: MethodDefinition, config: ModuleConf
     methodName: method.name,
     methodCamelCase,
     methodPascalCase: methodPascal,
-    packageName: config.packageName || 'sparkling-method',
+    methodKebab: toKebabCase(method.name),
     requestInterface,
     responseInterface,
     extraInterfaces: Array.from(tsContext.extras.values()),
@@ -295,13 +295,20 @@ async function updateIndexFile(
   }
 
   // Add type exports
+  const typePath = `./src/${methodKebab}/${methodKebab}.d`;
+  const exportedElsewhere = new Set(
+    Array.from(content.matchAll(/export type \{([^}]*)\} from '([^']+)'/g))
+      .filter((match) => match[2] !== typePath)
+      .flatMap((match) => match[1].split(',').map((name) => name.trim()))
+  );
+  // Methods can share an interface, but a module can export each name only once.
   const typeExportParts = [
     view.requestInterface.name,
     view.responseInterface.name,
     ...view.extraInterfaces.map(i => i.name)
-  ];
-  const typeExport = `export type { ${typeExportParts.join(', ')} } from './src/${methodKebab}/${methodKebab}.d';`;
-  if (!content.includes(typeExport)) {
+  ].filter((name) => !exportedElsewhere.has(name));
+  const typeExport = `export type { ${typeExportParts.join(', ')} } from '${typePath}';`;
+  if (typeExportParts.length > 0 && !content.includes(typeExport)) {
     content += `\n${typeExport}`;
   }
 

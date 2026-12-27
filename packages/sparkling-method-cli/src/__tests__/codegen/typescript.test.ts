@@ -50,7 +50,7 @@ describe('TypeScript Code Generation', () => {
       expect(view.methodName).toBe('testMethod');
       expect(view.methodCamelCase).toBe('testMethod');
       expect(view.methodPascalCase).toBe('TestMethod');
-      expect(view.packageName).toBe('com.example.test');
+      expect(view.methodKebab).toBe('test-method');
       expect(view.hasRequestParams).toBe(true);
       expect(view.hasResponseData).toBe(true);
     });

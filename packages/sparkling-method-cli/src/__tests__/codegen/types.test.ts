@@ -324,7 +324,7 @@ describe('TypeScript Type Definitions', () => {
         methodName: 'testMethod',
         methodCamelCase: 'testMethod',
         methodPascalCase: 'TestMethod',
-        packageName: 'com.example.test',
+        methodKebab: 'test-method',
         requestInterface: {
           name: 'TestMethodRequest',
           fields: [
@@ -384,7 +384,7 @@ describe('TypeScript Type Definitions', () => {
         methodName: 'emptyMethod',
         methodCamelCase: 'emptyMethod',
         methodPascalCase: 'EmptyMethod',
-        packageName: 'com.example.empty',
+        methodKebab: 'empty-method',
         requestInterface: {
           name: 'EmptyMethodRequest',
           fields: [],
