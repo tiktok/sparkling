@@ -76,7 +76,7 @@ export async function runInit(projectName: string | undefined, options: InitOpti
 
   const moduleDefaults = {
     packageName: 'org.sparkling',
-    moduleName: toPascalCase(normalizedProjectName),
+    moduleName: toPascalCase(normalizedProjectName.replace(/^sparkling-/, '')),
   };
   const moduleConfig = await resolveModuleConfig(moduleDefaults, options);
   if (isVerboseEnabled()) {
@@ -93,7 +93,11 @@ export async function runInit(projectName: string | undefined, options: InitOpti
   await writeIosConfigs(persisted, targetDir);
 
   console.log(ui.success('\n✅ Project created successfully.'));
+  if (!path.basename(targetDir).startsWith('sparkling-')) {
+    console.log(ui.warn('`sparkling autolink` only finds packages whose name starts with "sparkling-".'));
+  }
   console.log(ui.tip(`cd ${normalizedProjectName}`));
   console.log(ui.tip('Edit and rename src/method.d.ts to describe your APIs.'));
+  console.log(ui.tip('Run `npm install` to install the dependencies.'));
   console.log(ui.tip('Run `npm run codegen` to generate native stubs.'));
 }

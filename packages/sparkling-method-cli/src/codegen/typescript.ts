@@ -88,6 +88,7 @@ function toTypeScriptInterfaceView(
     type: resolveTypeScriptType(field.type, context, [...path, field.name]),
     optional: field.optional,
     description: field.description,
+    hasComment: Boolean(field.description || field.defaultValue),
     defaultValue: formatTypeScriptDefaultValue(field.defaultValue),
     jsType: getJSType(field.type),
     isLast: index === arr.length - 1

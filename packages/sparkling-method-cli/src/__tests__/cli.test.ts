@@ -190,6 +190,15 @@ save({ item }, (res) => res.msg);`
         .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '));
       expect(errors).toEqual([]);
 
+      // The generated declarations also live under src, and must not replace the original ones.
+      await runCodegen({ src: 'src' });
+      expect((await fs.readdir(path.join(cwd, 'generated', 'metadata'))).sort())
+        .toEqual(['ping.json', 'save.json', 'sayHello.json']);
+      const swift = await fs.readFile(path.join(cwd, 'ios', 'Source', 'Core', 'Demo', 'SayHello', 'SayHelloIDL.swift'), 'utf8');
+      expect(swift).toContain('@objc public var style: String = "formal"');
+      const declarations = await fs.readFile(path.join(cwd, 'src', 'say-hello', 'say-hello.d.ts'), 'utf8');
+      expect(declarations).toContain('* @default "formal"');
+
       // 0 is a valid number.
       const implementation = await fs.readFile(path.join(cwd, 'src', 'say-hello', 'say-hello.ts'), 'utf8');
       expect(implementation).not.toContain('!params.count');

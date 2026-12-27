@@ -10,11 +10,16 @@
 {{/description}}
 export interface {{name}} {
 {{#fields}}
-  {{#description}}
+  {{#hasComment}}
   /**
+   {{#description}}
    * {{{description}}}
+   {{/description}}
+   {{#defaultValue}}
+   * @default {{{defaultValue}}}
+   {{/defaultValue}}
    */
-  {{/description}}
+  {{/hasComment}}
   {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
@@ -28,11 +33,16 @@ export interface {{name}} {
 {{/description}}
 export interface {{name}} {
 {{#fields}}
-  {{#description}}
+  {{#hasComment}}
   /**
+   {{#description}}
    * {{{description}}}
+   {{/description}}
+   {{#defaultValue}}
+   * @default {{{defaultValue}}}
+   {{/defaultValue}}
    */
-  {{/description}}
+  {{/hasComment}}
   {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
@@ -46,11 +56,16 @@ export interface {{name}} {
 {{/description}}
 export interface {{name}} {
 {{#fields}}
-  {{#description}}
+  {{#hasComment}}
   /**
+   {{#description}}
    * {{{description}}}
+   {{/description}}
+   {{#defaultValue}}
+   * @default {{{defaultValue}}}
+   {{/defaultValue}}
    */
-  {{/description}}
+  {{/hasComment}}
   {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }

@@ -12,6 +12,7 @@ import { buildKotlinView, writeKotlinFile } from './kotlin';
 import { buildSwiftView, writeSwiftFile } from './swift';
 import { buildTypeScriptView, writeTypeScriptFiles } from './typescript';
 import { ui } from '../ui';
+import { toKebabCase } from './utils';
 import { isVerboseEnabled, verboseLog } from '../verbose';
 
 const TEMPLATE_ROOT = path.resolve(__dirname, './template');
@@ -35,13 +36,21 @@ export async function runCodegen(options: CodegenOptions = {}): Promise<void> {
   }
 
   const templates = await readTemplates();
-  const methods: MethodDefinition[] = [];
+  const parsedMethods: MethodDefinition[] = [];
 
   for (const file of definitionFiles) {
     const source = await fs.readFile(file, 'utf8');
     const parsed = parseDefinitionFile(file, source);
-    methods.push(...parsed);
+    parsedMethods.push(...parsed);
   }
+
+  // Generated declarations live under src too. Prefer the ones written by the user.
+  const methods = parsedMethods.filter((method) => {
+    const kebabName = toKebabCase(method.name);
+    const generatedPath = path.join(projectRoot, 'src', kebabName, `${kebabName}.d.ts`);
+    return path.resolve(method.source) !== generatedPath
+      || !parsedMethods.some((other) => other !== method && other.name === method.name);
+  });
 
   if (methods.length === 0) {
     console.log(ui.warn('No method definitions were discovered.'));
