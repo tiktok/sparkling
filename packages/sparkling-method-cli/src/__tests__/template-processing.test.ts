@@ -178,7 +178,7 @@ describe('Template Processing (Mustache Integration)', () => {
     it('should render index export template', () => {
       const template = `{{#methods}}
 export * from './{{methodKebab}}/{{methodKebab}}';
-export type { {{requestInterface}}, {{responseInterface}}{{#extraInterfaces}}, {{.}}{{/extraInterfaces}} } from './{{methodKebab}}/{{methodKebab}}.d';
+export type { {{requestInterface}}, {{responseInterface}}{{#extraInterfaces}}, {{.}}{{/extraInterfaces}} } from './{{methodKebab}}/{{methodKebab}}.types';
 {{/methods}}`;
 
       const data = {

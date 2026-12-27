@@ -9,5 +9,5 @@ export * from './src/{{methodKebab}}/{{methodKebab}}';
 
 // Explicitly export types
 {{#methods}}
-export type { {{requestInterface}}{{#responseInterface}}, {{responseInterface}}{{/responseInterface}}{{#extraInterfaces}}{{#.}}, {{.}}{{/.}}{{/extraInterfaces}} } from './src/{{methodKebab}}/{{methodKebab}}.d';
+export type { {{requestInterface}}{{#responseInterface}}, {{responseInterface}}{{/responseInterface}}{{#extraInterfaces}}{{#.}}, {{.}}{{/.}}{{/extraInterfaces}} } from './src/{{methodKebab}}/{{methodKebab}}.types';
 {{/methods}}

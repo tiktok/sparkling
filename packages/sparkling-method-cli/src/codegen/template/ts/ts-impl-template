@@ -1,5 +1,5 @@
 import pipe from 'sparkling-method';
-import type { {{requestInterface.name}}, {{responseInterface.name}}{{#extraInterfaces}}, {{name}}{{/extraInterfaces}} } from './{{methodKebab}}.d';
+import type { {{requestInterface.name}}, {{responseInterface.name}}{{#extraInterfaces}}, {{name}}{{/extraInterfaces}} } from './{{methodKebab}}.types';
 
 /**
  * {{methodName}} method

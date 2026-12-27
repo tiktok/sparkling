@@ -275,7 +275,7 @@ describe('TypeScript Code Generation', () => {
         const methodDir = path.join(tmpDir, 'src', 'show-toast');
         expect(await fs.pathExists(methodDir)).toBe(true);
 
-        const idlPath = path.join(methodDir, 'show-toast.d.ts');
+        const idlPath = path.join(methodDir, 'show-toast.types.ts');
         expect(await fs.pathExists(idlPath)).toBe(true);
 
         const implPath = path.join(methodDir, 'show-toast.ts');
@@ -293,7 +293,7 @@ describe('TypeScript Code Generation', () => {
 
         await writeTypeScriptFiles(tmpDir, mockModuleConfig, method, view, mockTemplates);
 
-        const idlPath = path.join(tmpDir, 'src', 'test-method', 'test-method.d.ts');
+        const idlPath = path.join(tmpDir, 'src', 'test-method', 'test-method.types.ts');
         const idlContent = await fs.readFile(idlPath, 'utf8');
         expect(idlContent).toContain('TestMethodRequest');
         expect(idlContent).toContain('message: string');
@@ -359,7 +359,7 @@ describe('TypeScript Code Generation', () => {
         const methodDir = path.join(tmpDir, 'src', 'get-user-info');
         expect(await fs.pathExists(methodDir)).toBe(true);
 
-        const idlPath = path.join(methodDir, 'get-user-info.d.ts');
+        const idlPath = path.join(methodDir, 'get-user-info.types.ts');
         expect(await fs.pathExists(idlPath)).toBe(true);
       });
     });
