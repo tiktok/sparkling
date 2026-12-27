@@ -6,10 +6,10 @@ exports[`TypeScript Code Generation snapshot testing should generate consistent 
   "hasRequestParams": true,
   "hasResponseData": true,
   "methodCamelCase": "testMethod",
+  "methodKebab": "test-method",
   "methodName": "testMethod",
   "methodPascalCase": "TestMethod",
   "moduleName": "TestModule",
-  "packageName": "com.example.test",
   "pipeCall": {
     "methodString": "TestModule.testMethod",
     "params": [

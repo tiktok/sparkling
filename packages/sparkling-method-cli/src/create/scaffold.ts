@@ -47,6 +47,7 @@ export async function copyTemplateDirectory(templateDir: string, targetDir: stri
 export async function createPackageJson(projectName: string, targetDir: string): Promise<void> {
   const pkgPath = path.join(targetDir, 'package.json');
   const normalized = normalizePackageName(projectName);
+  const { version: cliVersion } = await fs.readJson(path.resolve(__dirname, '..', '..', 'package.json'));
   const packageJson = {
     name: normalized,
     version: '0.1.0',
@@ -58,7 +59,8 @@ export async function createPackageJson(projectName: string, targetDir: string):
     },
     files: ['dist', 'android', 'ios', 'generated', 'module.config.json'],
     devDependencies: {},
-    dependencies: {},
+    // The generated TypeScript imports the pipe from this package.
+    dependencies: { 'sparkling-method': `^${cliVersion}` },
   };
   await fs.writeJson(pkgPath, packageJson, { spaces: 2 });
   if (isVerboseEnabled()) {

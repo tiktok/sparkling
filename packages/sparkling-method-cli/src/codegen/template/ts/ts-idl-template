@@ -5,17 +5,17 @@
 {{#extraInterfaces}}
 {{#description}}
 /**
- * {{description}}
+ * {{{description}}}
  */
 {{/description}}
 export interface {{name}} {
 {{#fields}}
   {{#description}}
   /**
-   * {{description}}
+   * {{{description}}}
    */
   {{/description}}
-  {{name}}{{#optional}}?{{/optional}}: {{type}};
+  {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
 
@@ -23,17 +23,17 @@ export interface {{name}} {
 {{#requestInterface}}
 {{#description}}
 /**
- * {{description}}
+ * {{{description}}}
  */
 {{/description}}
 export interface {{name}} {
 {{#fields}}
   {{#description}}
   /**
-   * {{description}}
+   * {{{description}}}
    */
   {{/description}}
-  {{name}}{{#optional}}?{{/optional}}: {{type}};
+  {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
 
@@ -41,17 +41,17 @@ export interface {{name}} {
 {{#responseInterface}}
 {{#description}}
 /**
- * {{description}}
+ * {{{description}}}
  */
 {{/description}}
 export interface {{name}} {
 {{#fields}}
   {{#description}}
   /**
-   * {{description}}
+   * {{{description}}}
    */
   {{/description}}
-  {{name}}{{#optional}}?{{/optional}}: {{type}};
+  {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
 

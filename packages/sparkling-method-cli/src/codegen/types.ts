@@ -149,7 +149,7 @@ export interface TypeScriptTemplateView {
   methodName: string;
   methodCamelCase: string;
   methodPascalCase: string;
-  packageName: string;
+  methodKebab: string;
   requestInterface: TypeScriptInterfaceView;
   responseInterface: TypeScriptInterfaceView;
   extraInterfaces: TypeScriptInterfaceView[];
