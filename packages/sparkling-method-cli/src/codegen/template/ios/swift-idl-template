@@ -26,7 +26,7 @@ public class {{structName}}: SPKMethodModel {
         {{#hasFields}}
         [
             {{#fields}}
-            "{{name}}": "{{name}}",
+            "{{name}}": "{{key}}",
             {{/fields}}
         ]
         {{/hasFields}}

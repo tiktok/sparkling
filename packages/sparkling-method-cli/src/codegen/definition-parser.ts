@@ -450,3 +450,25 @@ export function collectReferencedObjects(
   walk(method.response);
   return results;
 }
+
+/**
+ * The runtime adds `code` and `msg` and puts the native result under `data`, so the
+ * result model of a `{ code, msg, data }` response only describes `data`.
+ */
+export function resultPayload(
+  response: ObjectDefinition,
+  interfaces: Record<string, ObjectDefinition>
+): ObjectDefinition {
+  const names = response.fields.map((field) => field.name);
+  if (!names.includes('code') || !names.includes('msg')) {
+    return response;
+  }
+  const data = response.fields.find((field) => field.name === 'data');
+  if (data?.type.kind === 'object') {
+    return { ...response, fields: data.type.fields };
+  }
+  if (data?.type.kind === 'reference' && interfaces[data.type.name]) {
+    return { ...response, fields: interfaces[data.type.name].fields };
+  }
+  return { ...response, fields: response.fields.filter((field) => field.name !== 'code' && field.name !== 'msg') };
+}

@@ -15,7 +15,7 @@ import {
   SwiftTemplateView,
   TypeSummary
 } from './types';
-import { ensureObjectDefinition } from './definition-parser';
+import { ensureObjectDefinition, resultPayload } from './definition-parser';
 import { toPascalCase } from './utils';
 
 export function buildSwiftView(method: MethodDefinition, config: ModuleConfig): SwiftTemplateView {
@@ -44,28 +44,6 @@ export function buildSwiftView(method: MethodDefinition, config: ModuleConfig): 
   };
 }
 
-/**
- * The runtime adds `code` and `msg` and puts the native result under `data`, so the
- * result model of a `{ code, msg, data }` response only describes `data`.
- */
-function resultPayload(
-  response: ObjectDefinition,
-  interfaces: Record<string, ObjectDefinition>
-): ObjectDefinition {
-  const names = response.fields.map((field) => field.name);
-  if (!names.includes('code') || !names.includes('msg')) {
-    return response;
-  }
-  const data = response.fields.find((field) => field.name === 'data');
-  if (data?.type.kind === 'object') {
-    return { ...response, fields: data.type.fields };
-  }
-  if (data?.type.kind === 'reference' && interfaces[data.type.name]) {
-    return { ...response, fields: interfaces[data.type.name].fields };
-  }
-  return { ...response, fields: response.fields.filter((field) => field.name !== 'code' && field.name !== 'msg') };
-}
-
 interface SwiftBuildContext {
   methodPascal: string;
   interfaces: Record<string, ObjectDefinition>;
@@ -86,7 +64,8 @@ function toSwiftStructView(
       && (elementType.kind === 'object'
         || (elementType.kind === 'reference' && elementType.name in context.interfaces));
     return {
-      name: field.name,
+      name: swiftPropertyName(field.name),
+      key: field.name,
       type: resolveSwiftPropertyType(field.type, defaultValue !== undefined, context, [...path, field.name]),
       defaultValue,
       arrayModel: isModelArray ? resolveSwiftType(elementType, context, [...path, field.name]) : undefined
@@ -103,6 +82,18 @@ function toSwiftStructView(
     hasRequiredKeys: requiredKeys.length > 0,
     requiredKeys: requiredKeys.map((key) => JSON.stringify(key)).join(', ')
   };
+}
+
+// Swift keywords, and names that NSObject and SPKMethodModel already use.
+const RESERVED_SWIFT_NAMES = new Set((
+  'as break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate for func '
+  + 'guard if import in init inout internal is let nil operator precedencegroup private protocol public repeat rethrows '
+  + 'return self static struct subscript super switch throw throws true try typealias var where while Any Self '
+  + 'copy debugDescription description dictionaryValue extraInfo hash isEqual isProxy mutableCopy superclass zone'
+).split(' '));
+
+function swiftPropertyName(name: string): string {
+  return RESERVED_SWIFT_NAMES.has(name) ? `${name}Value` : name;
 }
 
 /**
