@@ -32,8 +32,8 @@ source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling'  # Uses latest version
-pod 'SparklingMacro'  # Required for SPKExecuteAllPrepareBootTask and macro registration
+pod 'Sparkling', '2.1.0-rc.39'
+pod 'SparklingMacro', '2.1.0-rc.39'  # Required for SPKExecuteAllPrepareBootTask and macro registration
 ```
 
 The app also needs Lynx pods and a few Podfile settings. Copy the complete `Podfile` from

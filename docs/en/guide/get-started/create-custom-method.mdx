@@ -107,7 +107,7 @@ This reads all `.d.ts` files under `src/` and generates:
 
 | Generated file | Description |
 | --- | --- |
-| `android/.../AbsMyGreetingHelloMethodIDL.kt` | Abstract Kotlin class with typed input/output models |
+| `android/.../AbsHelloMethodIDL.kt` | Abstract Kotlin class with typed input/output models |
 | `ios/.../HelloIDL.swift` | Swift class with typed parameter/result models |
 | `src/hello/hello.ts` | TypeScript implementation (calls `pipe.call(...)`) |
 | `generated/metadata/hello.json` | Metadata for tooling |
@@ -126,28 +126,42 @@ parsing and response serialization. You extend them with actual business logic.
 Create a concrete implementation extending the generated abstract class:
 
 ```kotlin
-// android/src/main/java/com/.../MyGreetingHelloMethod.kt
-package com.tiktok.sparkling.methods.mygreeting
+// android/src/main/java/com/tiktok/sparkling/methods/mygreeting/mygreeting/hello/MyGreetingHelloMethod.kt
+package com.tiktok.sparkling.methods.mygreeting.mygreeting.hello
 
-class MyGreetingHelloMethod : AbsMyGreetingHelloMethodIDL() {
+import com.tiktok.sparkling.method.registry.core.BridgePlatformType
+import com.tiktok.sparkling.method.registry.core.model.idl.CompletionBlock
+import com.tiktok.sparkling.method.registry.core.utils.createXModel
 
-    override fun execute(
-        input: IDLMethodMyGreetingHelloInputModel,
-        callback: IDLMethodCallback<IDLMethodMyGreetingHelloResultModel>
+class MyGreetingHelloMethod : AbsHelloMethodIDL() {
+    override fun handle(
+        params: IDLMethodHelloInputModel,
+        callback: CompletionBlock<IDLMethodHelloResultModel>,
+        type: BridgePlatformType,
     ) {
-        val name = input.name
-        val style = input.style ?: "formal"
-
-        val greeting = when (style) {
-            "casual" -> "Hey $name!"
-            else -> "Hello, $name. How do you do?"
-        }
-
-        callback.onSuccess(
-            IDLMethodMyGreetingHelloResultModel(greeting = greeting)
-        )
+        val result = IDLMethodHelloResultModel::class.java.createXModel()
+        result.greeting =
+            when (params.style) {
+                "casual" -> "Hey ${params.name}!"
+                else -> "Hello, ${params.name}. How do you do?"
+            }
+        callback.onSuccess(result)
     }
 }
+```
+
+Add the Sparkling Method SDK to the module's `android/build.gradle.kts`:
+
+```kotlin
+dependencies {
+    implementation("com.tiktok.sparkling:sparkling-method:<version>")
+}
+```
+
+Register the method when the app starts, next to the router methods:
+
+```kotlin
+SparklingBridgeManager.registerIDLMethod(MyGreetingHelloMethod::class.java)
 ```
 
 #### iOS (Swift)

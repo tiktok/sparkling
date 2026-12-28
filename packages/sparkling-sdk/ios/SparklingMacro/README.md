@@ -30,7 +30,7 @@ Add `SparklingMacro` to your `Podfile`:
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'SparklingMacro'
+pod 'SparklingMacro', '2.1.0-rc.39'
 ```
 
 Then run:

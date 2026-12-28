@@ -116,6 +116,16 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 #endif
 ```
 
+LynxDevtool 还需要一个头文件路径。在 Podfile 的 `post_install` 中，把下面几行加到
+`target.build_configurations.each` 循环里：
+
+```ruby
+# LynxDevtool 4.3.0 includes service_api/ through Lynx's C++ headers.
+if target.name == 'LynxDevtool'
+  config.build_settings['HEADER_SEARCH_PATHS'] = ['$(inherited)', '"$(PODS_ROOT)/LynxServiceAPI"']
+end
+```
+
 `setup()` 会启用 Lynx debug flags 和 DebugRouter 集成；`setFloatingBallEnabled(true)`
 会显示左下角 `sparkling` debugTag，并把默认点击行为接到 Debug Panel。
 

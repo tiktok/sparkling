@@ -107,7 +107,7 @@ npm run codegen
 
 | 生成文件 | 描述 |
 | --- | --- |
-| `android/.../AbsMyGreetingHelloMethodIDL.kt` | 带有类型化输入/输出模型的抽象 Kotlin 类 |
+| `android/.../AbsHelloMethodIDL.kt` | 带有类型化输入/输出模型的抽象 Kotlin 类 |
 | `ios/.../HelloIDL.swift` | 带有类型化参数/结果模型的 Swift 类 |
 | `src/hello/hello.ts` | TypeScript 实现（调用 `pipe.call(...)`） |
 | `generated/metadata/hello.json` | 工具链使用的元数据 |
@@ -126,28 +126,42 @@ npm run codegen
 创建继承生成的抽象类的具体实现：
 
 ```kotlin
-// android/src/main/java/com/.../MyGreetingHelloMethod.kt
-package com.tiktok.sparkling.methods.mygreeting
+// android/src/main/java/com/tiktok/sparkling/methods/mygreeting/mygreeting/hello/MyGreetingHelloMethod.kt
+package com.tiktok.sparkling.methods.mygreeting.mygreeting.hello
 
-class MyGreetingHelloMethod : AbsMyGreetingHelloMethodIDL() {
+import com.tiktok.sparkling.method.registry.core.BridgePlatformType
+import com.tiktok.sparkling.method.registry.core.model.idl.CompletionBlock
+import com.tiktok.sparkling.method.registry.core.utils.createXModel
 
-    override fun execute(
-        input: IDLMethodMyGreetingHelloInputModel,
-        callback: IDLMethodCallback<IDLMethodMyGreetingHelloResultModel>
+class MyGreetingHelloMethod : AbsHelloMethodIDL() {
+    override fun handle(
+        params: IDLMethodHelloInputModel,
+        callback: CompletionBlock<IDLMethodHelloResultModel>,
+        type: BridgePlatformType,
     ) {
-        val name = input.name
-        val style = input.style ?: "formal"
-
-        val greeting = when (style) {
-            "casual" -> "Hey $name!"
-            else -> "Hello, $name. How do you do?"
-        }
-
-        callback.onSuccess(
-            IDLMethodMyGreetingHelloResultModel(greeting = greeting)
-        )
+        val result = IDLMethodHelloResultModel::class.java.createXModel()
+        result.greeting =
+            when (params.style) {
+                "casual" -> "Hey ${params.name}!"
+                else -> "Hello, ${params.name}. How do you do?"
+            }
+        callback.onSuccess(result)
     }
 }
+```
+
+在模块的 `android/build.gradle.kts` 中添加 Sparkling Method SDK：
+
+```kotlin
+dependencies {
+    implementation("com.tiktok.sparkling:sparkling-method:<version>")
+}
+```
+
+在应用启动时注册该方法，与 router 方法放在一起：
+
+```kotlin
+SparklingBridgeManager.registerIDLMethod(MyGreetingHelloMethod::class.java)
 ```
 
 #### iOS（Swift）

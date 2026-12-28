@@ -74,10 +74,10 @@ By default, the container keeps its assigned frame. Set `sparkContentMode` to le
 
 | Mode | Behavior |
 |------|----------|
-| `FixedSize` (default) | Container keeps its frame; Lynx fills it. |
-| `FixedWidth` | Width stays fixed; height adjusts to content. |
-| `FixedHeight` | Height stays fixed; width adjusts to content. |
-| `FitSize` | Both dimensions adjust to content. |
+| `.SPKContainerViewContentModeFixedSize` (default) | Container keeps its frame; Lynx fills it. |
+| `.SPKContainerViewContentModeFixedWidth` | Width stays fixed; height adjusts to content. |
+| `.SPKContainerViewContentModeFixedHeight` | Height stays fixed; width adjusts to content. |
+| `.SPKContainerViewContentModeFitSize` | Both dimensions adjust to content. |
 
 After loading completes, read `preferredLayoutSize` to get the content's intrinsic size.
 
@@ -153,9 +153,13 @@ Both container modes support sending events and updating global props at runtime
 
 ### Send events
 
-**iOS (both modes):**
+**iOS:**
 ```swift
+// Embedded
 spkView.send(event: "refresh", params: ["key": "value"], callback: nil)
+
+// Full page, with the container from SPKRouter.create
+vc.send(event: "refresh", params: ["key": "value"], callback: nil)
 ```
 
 **Android (embedded):**
@@ -165,9 +169,13 @@ spkView?.sendEventByJSON("refresh", JSONObject().put("key", "value"))
 
 ### Update globalProps
 
-**iOS (both modes):**
+**iOS:**
 ```swift
+// Embedded
 spkView.update(withGlobalProps: ["theme": "dark"])
+
+// Full page, with the container from SPKRouter.create
+vc.kitView?.update(withGlobalProps: ["theme": "dark"])
 ```
 
 **Android (embedded):**

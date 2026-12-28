@@ -122,6 +122,16 @@ SparklingDebugTool.setFloatingBallEnabled(true)
 #endif
 ```
 
+LynxDevtool needs one more header path. Add this to the `post_install` block of your
+Podfile, inside the `target.build_configurations.each` loop:
+
+```ruby
+# LynxDevtool 4.3.0 includes service_api/ through Lynx's C++ headers.
+if target.name == 'LynxDevtool'
+  config.build_settings['HEADER_SEARCH_PATHS'] = ['$(inherited)', '"$(PODS_ROOT)/LynxServiceAPI"']
+end
+```
+
 `setup()` enables the Lynx debug flags and DebugRouter integration. `setFloatingBallEnabled(true)`
 shows the bottom-left `sparkling` debugTag and wires the default tap action to the
 Debug Panel.

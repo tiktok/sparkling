@@ -74,10 +74,10 @@ spkView.load(withURL: "hybrid://lynxview?bundle=card.lynx.bundle", context)
 
 | 模式 | 行为 |
 |------|------|
-| `FixedSize`（默认） | 容器保持 frame；Lynx 内容填充其中。 |
-| `FixedWidth` | 宽度固定；高度随内容自适应。 |
-| `FixedHeight` | 高度固定；宽度随内容自适应。 |
-| `FitSize` | 宽高均随内容自适应。 |
+| `.SPKContainerViewContentModeFixedSize`（默认） | 容器保持 frame；Lynx 内容填充其中。 |
+| `.SPKContainerViewContentModeFixedWidth` | 宽度固定；高度随内容自适应。 |
+| `.SPKContainerViewContentModeFixedHeight` | 高度固定；宽度随内容自适应。 |
+| `.SPKContainerViewContentModeFitSize` | 宽高均随内容自适应。 |
 
 加载完成后，可读取 `preferredLayoutSize` 获取内容的固有尺寸。
 
@@ -153,9 +153,13 @@ func containerDidFirstScreen(_ container: SPKContainerProtocol) { /* 首屏渲�
 
 ### 发送事件
 
-**iOS（两种模式）：**
+**iOS：**
 ```swift
+// 嵌入式
 spkView.send(event: "refresh", params: ["key": "value"], callback: nil)
+
+// 全页，容器来自 SPKRouter.create
+vc.send(event: "refresh", params: ["key": "value"], callback: nil)
 ```
 
 **Android（嵌入式）：**
@@ -165,9 +169,13 @@ spkView?.sendEventByJSON("refresh", JSONObject().put("key", "value"))
 
 ### 更新 globalProps
 
-**iOS（两种模式）：**
+**iOS：**
 ```swift
+// 嵌入式
 spkView.update(withGlobalProps: ["theme": "dark"])
+
+// 全页，容器来自 SPKRouter.create
+vc.kitView?.update(withGlobalProps: ["theme": "dark"])
 ```
 
 **Android（嵌入式）：**
