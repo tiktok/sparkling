@@ -8,7 +8,7 @@ from a local spec repository, installs them like an app does and compiles the
 template for the simulator.
 
 Usage:
-  python3 scripts/verify_ios_pods.py <version> [--artifacts-dir <dir>] [--workspace-dir <dir>]
+  python3 scripts/verify_ios_pods.py <version> [--artifacts-dir <dir>] [--workspace-dir <dir>] [--archive]
 
 Requirements: macOS with Xcode, Bundler, git, Python 3.8+, and the output of
 scripts/build_ios_pod_artifacts.py under <artifacts-dir>
@@ -86,6 +86,7 @@ def main() -> None:
     parser.add_argument("version", help="Release version, e.g. 2.1.0 or 2.1.0-rc.12")
     parser.add_argument("--artifacts-dir", default="dist/ios", help="Directory with the built pods (default: dist/ios)")
     parser.add_argument("--workspace-dir", help="New directory for the app; kept afterwards (default: a temporary one)")
+    parser.add_argument("--archive", action="store_true", help="Also archive every scheme for devices, without signing")
     args = parser.parse_args()
 
     workspace = Path(args.workspace_dir or tempfile.mkdtemp(prefix="sparkling-pods-")).resolve()
@@ -105,6 +106,13 @@ def main() -> None:
              "-destination", "generic/platform=iOS Simulator",
              "-derivedDataPath", str(workspace / "build"), "-quiet",
              f"ARCHS={platform.machine()}", "CODE_SIGNING_ALLOWED=NO", "build"], app)
+    if args.archive:
+        for scheme, _ in BUILDS:
+            run(["xcodebuild", "-workspace", "SparklingGo.xcworkspace", "-scheme", scheme,
+                 "-configuration", "Release", "-destination", "generic/platform=iOS",
+                 "-derivedDataPath", str(workspace / "build"), "-quiet",
+                 "-archivePath", str(workspace / f"{scheme}.xcarchive"),
+                 "CODE_SIGNING_ALLOWED=NO", "archive"], app)
     print(f"The app template builds with the iOS pods {args.version}")
 
 
