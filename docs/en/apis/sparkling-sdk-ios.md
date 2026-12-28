@@ -50,15 +50,15 @@ Embeds Sparkling content as a subview. See [Containers — Embedded](../guide/co
 | Method / Property | Description |
 |-------------------|-------------|
 | `SPKContainerView(frame:)` | Creates a container view with the given frame. |
-| `load(withURL:context:forceInitKitView:)` | Loads content from a scheme URL string. |
-| `load(withParams:context:forceInitKitView:)` | Loads content from an `SPKHybridSchemeParam`. |
-| `reload(context:)` | Reloads the current content. |
+| `load(withURL:_:_:)` | Loads content from a scheme URL string. |
+| `load(withParams:_:forceInitKitView:)` | Loads content from an `SPKHybridSchemeParam`. |
+| `reload(_:)` | Reloads the current content. |
 | `handleViewDidAppear()` | Forwards appear event to Lynx runtime. **Must be called by hosting VC.** |
 | `handleViewDidDisappear()` | Forwards disappear event to Lynx runtime. **Must be called by hosting VC.** |
 | `send(event:params:callback:)` | Sends a custom event to the Lynx page. |
 | `config(withGlobalProps:)` | Sets initial global props. |
 | `update(withGlobalProps:)` | Updates global props at runtime. |
-| `sparkContentMode` | Sizing mode: `FixedSize` (default), `FixedWidth`, `FixedHeight`, `FitSize`. |
+| `sparkContentMode` | Sizing mode: `.SPKContainerViewContentModeFixedSize` (default), `.SPKContainerViewContentModeFixedWidth`, `.SPKContainerViewContentModeFixedHeight`, `.SPKContainerViewContentModeFitSize`. |
 | `preferredLayoutSize` | Intrinsic content size after loading (useful with non-fixed modes). |
 | `containerID` | Unique identifier for this container instance. |
 | `loadState` | Current loading state (`NotLoad`, `Loading`, `Loaded`, `Failed`). |
