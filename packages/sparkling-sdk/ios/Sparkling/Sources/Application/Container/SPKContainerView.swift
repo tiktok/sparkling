@@ -569,7 +569,7 @@ open class SPKContainerView: UIView, SPKContainerProtocol {
     ///   - params: Optional parameters to include with the event
     ///   - callback: Optional callback to handle the response
     public func send(event: String, params: [String: Any]?, callback: ((Any?) -> Void)?) {
-        self.kitView?.send(event: event, params: params, callback: nil)
+        self.kitView?.send(event: event, params: params, callback: callback)
     }
 
     /// Configures the view with global properties.
