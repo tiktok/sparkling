@@ -94,6 +94,8 @@ export interface KotlinEnumEntry {
 
 export interface SwiftFieldView {
   name: string;
+  /** JSON key. It differs from `name` when the key is a reserved word in Swift. */
+  key: string;
   type: string;
   defaultValue?: string;
   /** Element class when the field is an array of models. */

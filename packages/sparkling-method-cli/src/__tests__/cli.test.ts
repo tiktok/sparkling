@@ -241,6 +241,7 @@ interface HelloRequest {
   item: Item;
   items?: Item[];
   tags?: string[];
+  description: string;
 }
 interface HelloResponse { code: number; msg: string; data?: { greeting: string }; }
 declare function hello(params: HelloRequest, callback: (res: HelloResponse) => void): void;`
@@ -257,6 +258,17 @@ declare function hello(params: HelloRequest, callback: (res: HelloResponse) => v
       expect(swift).toContain('arrayTransformer(withModelClass: SPKHelloMethodItemModel.self)');
       expect(swift).toMatch(/class SPKHelloMethodResultModel: SPKMethodModel {\s+@objc public var greeting: String\?/);
       expect(swift).not.toContain('public var code');
+      // `description` belongs to NSObject, so the property needs another name.
+      expect(swift).toContain('@objc public var descriptionValue: String?');
+      expect(swift).toContain('"descriptionValue": "description"');
+      expect(swift).toContain('["item", "description"]');
+
+      const kotlin = await fs.readFile(
+        path.join(cwd, 'android', 'src', 'main', 'java', 'com', 'example', 'demo', 'hello', 'AbsHelloMethodIDL.kt'),
+        'utf8'
+      );
+      expect(kotlin).toContain('results = ["greeting"]');
+      expect(kotlin).not.toContain('var code');
       expect(swift).not.toMatch(/&\w+;|&#/);
     });
   });

@@ -20,7 +20,7 @@ import {
   PrimitiveKind,
   TypeSummary
 } from './types';
-import { ensureObjectDefinition } from './definition-parser';
+import { ensureObjectDefinition, resultPayload } from './definition-parser';
 import { buildPackageSegments, splitIntoWords, toPascalCase } from './utils';
 
 export function buildKotlinView(method: MethodDefinition, config: ModuleConfig): KotlinTemplateView {
@@ -63,7 +63,8 @@ function buildKotlinModel(
   if (!summary) {
     return { clazz: [] };
   }
-  const definition = ensureObjectDefinition(summary, fallbackName, method.interfaces);
+  const objectDefinition = ensureObjectDefinition(summary, fallbackName, method.interfaces);
+  const definition = scope === 'response' ? resultPayload(objectDefinition, method.interfaces) : objectDefinition;
   const classMap = new Map<string, KotlinInnerClass>();
   const context: KotlinBuildContext = {
     methodPascal: toPascalCase(method.name),
