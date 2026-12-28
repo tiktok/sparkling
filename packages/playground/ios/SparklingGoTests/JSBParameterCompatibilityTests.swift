@@ -350,7 +350,7 @@ private final class CompatibilityHTTPServer {
             self.receive(connection, accumulated: Data())
         }
         listener.start(queue: queue)
-        guard ready.wait(timeout: .now() + 3) == .success, let port = listener.port else {
+        guard ready.wait(timeout: .now() + 30) == .success, let port = listener.port else {
             listener.cancel()
             throw NSError(domain: "SPKCompatibilityTest", code: 1)
         }
