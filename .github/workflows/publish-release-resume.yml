@@ -154,8 +154,12 @@ jobs:
   publish-typescript:
     name: Resume NPM Packages
     runs-on: ubuntu-latest
-    needs: [prepare, preflight-linux-auth]
-    if: ${{ github.event.inputs.publish_typescript == 'true' }}
+    # The npm packages depend on the Android artifacts, so wait for them when
+    # this run publishes them too. `!failure()` lets a skipped job pass.
+    needs: [prepare, preflight-linux-auth, publish-android]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.publish_typescript == 'true' }}
+    environment:
+      name: package releasement
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -208,6 +212,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [prepare, preflight-linux-auth]
     if: ${{ github.event.inputs.publish_android == 'true' }}
+    environment:
+      name: package releasement
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -272,12 +278,13 @@ jobs:
   # Verify jobs are independent toggles: they assume the npm/Maven/CocoaPods
   # artifacts are already published, scaffold a fresh project from the local
   # template via the create-sparkling-app CLI, and run pnpm run:android /
-  # pnpm run:ios against the published artifacts. They need only `prepare`.
+  # pnpm run:ios against the published artifacts. If this run also publishes
+  # some of them, wait for those jobs first.
   verify-template-android:
     name: Verify App Template Android
     runs-on: ubuntu-latest
-    needs: prepare
-    if: ${{ github.event.inputs.verify_template_android == 'true' }}
+    needs: [prepare, publish-typescript, publish-android]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.verify_template_android == 'true' }}
     environment:
       name: package releasement
     steps:
@@ -294,8 +301,8 @@ jobs:
   verify-template-ios:
     name: Verify App Template iOS
     runs-on: macos-latest
-    needs: prepare
-    if: ${{ github.event.inputs.verify_template_ios == 'true' }}
+    needs: [prepare, publish-typescript, publish-ios]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.verify_template_ios == 'true' }}
     environment:
       name: package releasement
     steps:
@@ -313,7 +320,13 @@ jobs:
     name: Resume App Template Publish
     runs-on: macos-latest
     needs: [prepare, verify-template-android, verify-template-ios]
-    if: ${{ github.event.inputs.publish_template == 'true' }}
+    # Skipped publish jobs would make the default `success()` false here.
+    if: >-
+      ${{ !cancelled() && github.event.inputs.publish_template == 'true'
+      && needs.verify-template-android.result == 'success'
+      && needs.verify-template-ios.result == 'success' }}
+    environment:
+      name: package releasement
     steps:
       - name: Checkout
         uses: actions/checkout@v4

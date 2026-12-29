@@ -305,6 +305,7 @@ else
     print_info "Or search for open repositories:"
     print_info "  curl -H 'Authorization: Bearer <token>' \\"
     print_info "    'https://ossrh-staging-api.central.sonatype.com/manual/search/repositories?ip=any&profile_id=${NAMESPACE}'"
+    exit 1
 fi
 
 # Summary

@@ -2,6 +2,7 @@ name: Publish iOS Pods
 description: >
   Build iOS pod artifacts, upload zips to GitHub Release,
   and publish the podspecs to the pod-specs branch.
+  Skips a version that is already published.
 
 inputs:
   version:
@@ -17,17 +18,29 @@ inputs:
 runs:
   using: composite
   steps:
+    # Published versions are immutable. Without this check, re-running a release
+    # would replace the zips that the published podspecs already point to.
+    - name: Check if already published
+      id: ios_check
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: python3 scripts/publish_ios_cocoapods.py ${{ inputs.version }} --check-published
+
     - name: Prepare environment
+      if: steps.ios_check.outputs.already_published != 'true'
       shell: bash
       run: scripts/setup_ios_publish_env.sh
 
     - name: Update versions
+      if: steps.ios_check.outputs.already_published != 'true'
       shell: bash
       run: |
         chmod +x scripts/update-all-version.sh
         ./scripts/update-all-version.sh ${{ inputs.version }}
 
     - name: Build iOS pod artifacts
+      if: steps.ios_check.outputs.already_published != 'true'
       shell: bash
       run: |
         echo "📦 Building iOS pod artifacts for ${{ inputs.version }}..."
@@ -40,6 +53,7 @@ runs:
     # Published versions cannot be replaced, so compile an app against the pods
     # before anything is uploaded.
     - name: Verify that an app builds with the pods
+      if: steps.ios_check.outputs.already_published != 'true'
       shell: bash
       run: python3 scripts/verify_ios_pods.py ${{ inputs.version }} --artifacts-dir dist/ios
 
@@ -50,6 +64,7 @@ runs:
     # zips, replacing assets with the same name; and make sure the release is
     # published before the podspecs that point at these assets are pushed.
     - name: Upload iOS zip assets to GitHub Release
+      if: steps.ios_check.outputs.already_published != 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github_token }}
@@ -97,6 +112,7 @@ runs:
         fi
 
     - name: Publish podspecs to the pod-specs branch
+      if: steps.ios_check.outputs.already_published != 'true'
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
