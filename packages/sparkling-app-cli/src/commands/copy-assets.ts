@@ -7,6 +7,13 @@ import { relativeTo } from '../utils/paths';
 import { isVerboseEnabled, verboseLog } from '../utils/verbose';
 import { ui } from '../utils/ui';
 
+// The CLI default comes first. The starter also declares ios/LynxResources
+// even when only the Android host was generated.
+const defaultDestinations = {
+  android: ['android/app/src/main/assets'],
+  ios: ['ios/LynxResources/Assets', 'ios/LynxResources'],
+};
+
 export interface CopyAssetsOptions {
   source?: string;
   platform?: 'android' | 'ios';
@@ -28,18 +35,21 @@ function copyDir(src: string, dest: string) {
 export async function copyAssets(options: CopyAssetsOptions): Promise<void> {
   const source = path.resolve(options.cwd, options.source ?? 'dist');
   const targets = {
-    android: options.androidDest ?? 'android/app/src/main/assets',
-    ios: options.iosDest ?? 'ios/LynxResources/Assets',
+    android: options.androidDest ?? defaultDestinations.android[0],
+    ios: options.iosDest ?? defaultDestinations.ios[0],
   };
   if (isVerboseEnabled()) verboseLog(`Copy assets source: ${source}`);
 
   for (const platform of ['android', 'ios'] as const) {
     if (options.platform && platform !== options.platform) continue;
     const dest = path.resolve(options.cwd, targets[platform]);
-    // CLI overrides can create staging directories. A single-platform app's
-    // config may still declare paths for both hosts.
-    const host = path.resolve(options.cwd, platform);
-    if (!options.explicitDestinations?.[platform] && dest.startsWith(host + path.sep) && !fs.existsSync(host)) continue;
+    // Only implicit defaults need an existing host. Custom staging paths can create it.
+    const isDefault = defaultDestinations[platform].some(
+      dir => path.relative(path.resolve(options.cwd, dir), dest) === '',
+    );
+    if (!options.explicitDestinations?.[platform] && isDefault && !fs.existsSync(path.resolve(options.cwd, platform))) {
+      continue;
+    }
     console.log(ui.info(`Copying ${relativeTo(options.cwd, source)} -> ${relativeTo(options.cwd, dest)}`));
     copyDir(source, dest);
   }
