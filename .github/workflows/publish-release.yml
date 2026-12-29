@@ -106,22 +106,6 @@ jobs:
           signing_password: ${{ secrets.SIGNING_PASSWORD }}
           signing_key: ${{ secrets.SIGNING_KEY }}
 
-  preflight-darwin-auth:
-    name: Preflight iOS Specs auth
-    runs-on: macos-latest
-    needs: prepare
-    environment:
-      name: package releasement
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Verify iOS Specs auth
-        uses: ./.github/actions/preflight-registry-auth
-        with:
-          publish_ios: 'true'
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-
   # ──────────────────────────────────────────────────────────────
   # Step 2: Publish Android and npm packages in parallel
   #         (playground, sparkling-app-template are NOT published here)
@@ -132,7 +116,7 @@ jobs:
   publish-typescript:
     name: Publish NPM Packages
     runs-on: ubuntu-latest
-    needs: [prepare, preflight-linux-auth]
+    needs: [prepare, publish-android]
     environment:
       name: package releasement
       url: https://www.npmjs.com/package/@sparklingjs/runtime
@@ -306,6 +290,23 @@ jobs:
           signing_password: ${{ secrets.SIGNING_PASSWORD }}
           signing_key: ${{ secrets.SIGNING_KEY }}
 
+      # The npm packages depend on these artifacts, so they must be downloadable first.
+      - name: Wait for the artifacts on Maven Central
+        run: |
+          VERSION="${{ needs.prepare.outputs.version }}"
+          for artifact in sparkling-method sparkling sparkling-debug-tool; do
+            url="https://repo1.maven.org/maven2/com/tiktok/sparkling/${artifact}/${VERSION}/${artifact}-${VERSION}.pom"
+            for attempt in $(seq 1 90); do
+              if curl -sf -o /dev/null "$url"; then
+                echo "${artifact} ${VERSION} is available"
+                continue 2
+              fi
+              sleep 40
+            done
+            echo "::error::${artifact} ${VERSION} is not available on Maven Central"
+            exit 1
+          done
+
   # ──────────────────────────────────────────────────────────────
   # Step 3a: Verify app template on Android
   #   Scaffolds a fresh project from the local template with the
@@ -330,42 +331,6 @@ jobs:
           pnpm_version: ${{ env.PNPM_VERSION }}
 
   # ──────────────────────────────────────────────────────────────
-  # Step 2c: Publish iOS pods
-  #   Runs in parallel with npm and Android publishing.
-  #   Composite action: build artifacts → upload to GitHub Release
-  #   → publish to the pod-specs branch (all in one runner, no artifact
-  #   upload/download needed between steps).
-  # ──────────────────────────────────────────────────────────────
-  publish-ios:
-    name: Publish iOS Pods
-    runs-on: macos-latest
-    needs: [prepare, preflight-darwin-auth]
-    permissions:
-      contents: write
-    environment:
-      name: package releasement
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '3.2'
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Publish iOS pods
-        uses: ./.github/actions/publish-ios
-        with:
-          version: ${{ needs.prepare.outputs.version }}
-          is_rc: ${{ needs.prepare.outputs.is_rc }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-
-  # ──────────────────────────────────────────────────────────────
   # Step 3b: Verify app template on iOS (mac runner)
   #   Scaffolds a fresh project from the local template with the
   #   freshly built create-sparkling-app CLI and runs `pnpm run:ios`,
@@ -376,7 +341,7 @@ jobs:
   verify-template-ios:
     name: Verify App Template iOS
     runs-on: macos-latest
-    needs: [prepare, publish-typescript, publish-ios]
+    needs: [prepare, publish-typescript]
     environment:
       name: package releasement
     steps:
@@ -675,7 +640,7 @@ jobs:
   notify-failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
-    needs: [prepare, preflight-linux-auth, preflight-darwin-auth, publish-typescript, publish-android, publish-ios, verify-template-android, verify-template-ios, publish-template]
+    needs: [prepare, preflight-linux-auth, publish-typescript, publish-android, verify-template-android, verify-template-ios, publish-template]
     if: failure()
     steps:
       - name: Report failure details
@@ -689,10 +654,8 @@ jobs:
           echo "  Job Results:"
           echo "    prepare:                 ${{ needs.prepare.result }}"
           echo "    preflight-linux-auth:    ${{ needs.preflight-linux-auth.result }}"
-          echo "    preflight-darwin-auth:   ${{ needs.preflight-darwin-auth.result }}"
           echo "    publish-typescript:      ${{ needs.publish-typescript.result }}"
           echo "    publish-android:         ${{ needs.publish-android.result }}"
-          echo "    publish-ios:             ${{ needs.publish-ios.result }}"
           echo "    verify-template-android: ${{ needs.verify-template-android.result }}"
           echo "    verify-template-ios:     ${{ needs.verify-template-ios.result }}"
           echo "    publish-template:        ${{ needs.publish-template.result }}"
