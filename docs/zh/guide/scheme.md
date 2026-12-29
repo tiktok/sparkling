@@ -92,16 +92,19 @@ open(
 
 ## 在原生代码中使用
 
-在原生侧，通过 Sparkling SDK 路由器打开 scheme URL：
+在原生侧，通过 Sparkling SDK 打开 scheme URL：
 
 **Android (Kotlin)**：
 ```kotlin
-SparklingRouter.open(context, "hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail")
+val ctx = SparklingContext().apply {
+  scheme = "hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail"
+}
+Sparkling.build(context, ctx).navigate()
 ```
 
 **iOS (Swift)**：
 ```swift
-SparklingRouter.open("hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail")
+SPKRouter.open(withURL: "hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail", context: nil)
 ```
 
 ## 编码提示

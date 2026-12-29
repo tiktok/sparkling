@@ -94,28 +94,29 @@ export interface KotlinEnumEntry {
 
 export interface SwiftFieldView {
   name: string;
+  /** JSON key. It differs from `name` when the key is a reserved word in Swift. */
+  key: string;
   type: string;
-  optional: boolean;
-  comment?: string;
   defaultValue?: string;
-  isLast: boolean;
+  /** Element class when the field is an array of models. */
+  arrayModel?: string;
 }
 
 export interface SwiftStructView {
   structName: string;
-  objcName: string;
   hasFields: boolean;
   fields: SwiftFieldView[];
+  hasRequiredKeys: boolean;
+  requiredKeys: string;
 }
 
 export interface SwiftTemplateView {
   moduleName: string;
   methodName: string;
   methodClassName: string;
-  methodObjcName: string;
   request: SwiftStructView;
   response: SwiftStructView;
-  extraTypes: SwiftStructView[];
+  models: SwiftStructView[];
 }
 
 export interface TypeScriptFieldView {
@@ -124,6 +125,7 @@ export interface TypeScriptFieldView {
   optional: boolean;
   description?: string;
   defaultValue?: string;
+  hasComment?: boolean;
   jsType?: string;
   isLast: boolean;
 }
@@ -150,7 +152,7 @@ export interface TypeScriptTemplateView {
   methodName: string;
   methodCamelCase: string;
   methodPascalCase: string;
-  packageName: string;
+  methodKebab: string;
   requestInterface: TypeScriptInterfaceView;
   responseInterface: TypeScriptInterfaceView;
   extraInterfaces: TypeScriptInterfaceView[];

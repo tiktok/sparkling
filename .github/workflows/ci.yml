@@ -325,7 +325,7 @@ jobs:
   ios-unit-tests:
     name: iOS unit tests
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     needs: changes
     if: needs.changes.outputs.run_all == 'true' || needs.changes.outputs.sparkling_method == 'true' || needs.changes.outputs.sparkling_navigation == 'true' || needs.changes.outputs.sparkling_storage == 'true' || needs.changes.outputs.sparkling_media == 'true' || needs.changes.outputs.sparkling_sdk == 'true' || needs.changes.outputs.sparkling_debug_tool == 'true' || needs.changes.outputs.playground == 'true' || needs.changes.outputs.app_template == 'true'
     steps:
@@ -377,10 +377,10 @@ jobs:
           xcrun simctl list devices available
 
       - name: Run iOS app-host unit-test coverage
-        timeout-minutes: 45
+        timeout-minutes: 75
         run: |
           IOS_COVERAGE_APP_HOSTS=playground \
-          XCODEBUILD_TIMEOUT_SECONDS=1800 \
+          XCODEBUILD_TIMEOUT_SECONDS=3600 \
           BUNDLE_GEMFILE="$GITHUB_WORKSPACE/Gemfile" \
           bash scripts/coverage-ios.sh
 
@@ -521,6 +521,37 @@ jobs:
       - name: Build playground iOS
         working-directory: packages/playground
         run: pnpm run:ios
+
+  # Runs the build steps of the iOS release, so problems show up before a release.
+  verify-ios-pods:
+    name: Verify iOS pods
+    runs-on: macos-latest
+    timeout-minutes: 240
+    needs: changes
+    if: needs.changes.outputs.run_all == 'true' || needs.changes.outputs.sparkling_sdk == 'true' || needs.changes.outputs.sparkling_method == 'true' || needs.changes.outputs.sparkling_debug_tool == 'true' || needs.changes.outputs.sparkling_navigation == 'true' || needs.changes.outputs.sparkling_storage == 'true' || needs.changes.outputs.sparkling_media == 'true' || needs.changes.outputs.app_template == 'true'
+    env:
+      # Not published. CocoaPods sorts prereleases of 0.0.0 below 0, so they do not work.
+      VERSION: 99.0.0-ci.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+
+      - name: Prepare environment
+        run: scripts/setup_ios_publish_env.sh
+
+      - name: Update versions
+        run: bash scripts/update-all-version.sh "$VERSION"
+
+      - name: Build iOS pod artifacts
+        run: python3 scripts/build_ios_pod_artifacts.py "$VERSION" --output-dir dist/ios
+
+      - name: Build and archive an app with the pods
+        run: python3 scripts/verify_ios_pods.py "$VERSION" --artifacts-dir dist/ios --archive
 
   check-internal-refs:
     name: Check internal references

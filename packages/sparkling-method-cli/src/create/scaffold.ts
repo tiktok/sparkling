@@ -47,18 +47,22 @@ export async function copyTemplateDirectory(templateDir: string, targetDir: stri
 export async function createPackageJson(projectName: string, targetDir: string): Promise<void> {
   const pkgPath = path.join(targetDir, 'package.json');
   const normalized = normalizePackageName(projectName);
+  const { version: cliVersion } = await fs.readJson(path.resolve(__dirname, '..', '..', 'package.json'));
   const packageJson = {
     name: normalized,
     version: '0.1.0',
     private: true,
+    main: 'dist/index.js',
+    types: 'dist/index.d.ts',
     scripts: {
       build: 'tsc',
       codegen: 'npx sparkling-method-cli codegen',
       test: 'echo "Add your tests"',
     },
-    files: ['dist', 'android', 'ios', 'generated', 'module.config.json'],
-    devDependencies: {},
-    dependencies: {},
+    files: ['index.ts', 'src', 'dist', 'android', 'ios', 'generated', 'module.config.json'],
+    devDependencies: { typescript: '^5.8.3' },
+    // The generated TypeScript imports the pipe from this package.
+    dependencies: { 'sparkling-method': `^${cliVersion}` },
   };
   await fs.writeJson(pkgPath, packageJson, { spaces: 2 });
   if (isVerboseEnabled()) {
@@ -131,9 +135,14 @@ export async function writeIosConfigs(config: ModuleConfig, projectDir: string):
 }
 
 export async function writeModuleConfig(projectName: string, config: Omit<ModuleConfig, 'projectName'>, dir: string): Promise<ModuleConfig> {
+  const moduleId = toPascalCase(config.moduleName);
   const resolved: ModuleConfig = {
     ...config,
     projectName,
+    ios: {
+      moduleName: moduleId,
+      podspecPath: `ios/Sparkling-${moduleId}.podspec`,
+    },
   };
 
   await fs.writeJson(path.join(dir, 'module.config.json'), resolved, { spaces: 2 });

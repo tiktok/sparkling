@@ -57,7 +57,7 @@ export function buildTypeScriptView(method: MethodDefinition, config: ModuleConf
     methodName: method.name,
     methodCamelCase,
     methodPascalCase: methodPascal,
-    packageName: config.packageName || 'sparkling-method',
+    methodKebab: toKebabCase(method.name),
     requestInterface,
     responseInterface,
     extraInterfaces: Array.from(tsContext.extras.values()),
@@ -88,6 +88,7 @@ function toTypeScriptInterfaceView(
     type: resolveTypeScriptType(field.type, context, [...path, field.name]),
     optional: field.optional,
     description: field.description,
+    hasComment: Boolean(field.description || field.defaultValue),
     defaultValue: formatTypeScriptDefaultValue(field.defaultValue),
     jsType: getJSType(field.type),
     isLast: index === arr.length - 1
@@ -248,8 +249,8 @@ export async function writeTypeScriptFiles(
   const methodDir = path.join(root, 'src', methodKebab);
   await fs.ensureDir(methodDir);
 
-  // Write .d.ts file (type definitions)
-  const idlPath = path.join(methodDir, `${methodKebab}.d.ts`);
+  // Not a .d.ts file: tsc does not copy those, so a built module would lose its types.
+  const idlPath = path.join(methodDir, `${methodKebab}.types.ts`);
   const renderedIdl = Mustache.render(templates.idl, view);
   await fs.writeFile(idlPath, renderedIdl, 'utf8');
 
@@ -286,7 +287,8 @@ async function updateIndexFile(
   }
 
   // If it exists, append the new exports
-  let content = await fs.readFile(indexPath, 'utf8');
+  let content = (await fs.readFile(indexPath, 'utf8'))
+    .replace(`/${methodKebab}/${methodKebab}.d'`, `/${methodKebab}/${methodKebab}.types'`);
 
   // Add implementation export
   const implExport = `export * from './src/${methodKebab}/${methodKebab}';`;
@@ -295,13 +297,20 @@ async function updateIndexFile(
   }
 
   // Add type exports
+  const typePath = `./src/${methodKebab}/${methodKebab}.types`;
+  const exportedElsewhere = new Set(
+    Array.from(content.matchAll(/export type \{([^}]*)\} from '([^']+)'/g))
+      .filter((match) => match[2] !== typePath)
+      .flatMap((match) => match[1].split(',').map((name) => name.trim()))
+  );
+  // Methods can share an interface, but a module can export each name only once.
   const typeExportParts = [
     view.requestInterface.name,
     view.responseInterface.name,
     ...view.extraInterfaces.map(i => i.name)
-  ];
-  const typeExport = `export type { ${typeExportParts.join(', ')} } from './src/${methodKebab}/${methodKebab}.d';`;
-  if (!content.includes(typeExport)) {
+  ].filter((name) => !exportedElsewhere.has(name));
+  const typeExport = `export type { ${typeExportParts.join(', ')} } from '${typePath}';`;
+  if (typeExportParts.length > 0 && !content.includes(typeExport)) {
     content += `\n${typeExport}`;
   }
 

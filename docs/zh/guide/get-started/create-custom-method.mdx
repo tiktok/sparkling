@@ -11,8 +11,12 @@ Sparkling Method 是一个在 Android 和 iOS 上都能工作的类型化 JS 与
 使用 `sparkling-method-cli` 创建新的 Method 模块：
 
 ```bash
-npx sparkling-method-cli init my-greeting
+npx sparkling-method-cli init sparkling-my-greeting \
+  --package-name com.tiktok.sparkling.methods.mygreeting \
+  --module-name MyGreeting
 ```
+
+包名必须以 `sparkling-` 开头，因为 autolink 只查找带这个前缀的包。
 
 这会创建一个 `sparkling-my-greeting/` 目录：
 
@@ -21,10 +25,8 @@ sparkling-my-greeting/
 ├── package.json
 ├── module.config.json        # 模块元数据（包名、模块名等）
 ├── tsconfig.json
-├── index.ts                  # 主入口导出
 ├── src/
-│   └── my-greeting/
-│       └── my-greeting.d.ts  # TypeScript 声明文件（需要你编辑）
+│   └── method.d.ts           # TypeScript 声明文件（需要你编辑）
 ├── android/
 │   └── ...                   # Android 工程结构（稍后生成）
 └── ios/
@@ -35,10 +37,14 @@ sparkling-my-greeting/
 
 ```json
 {
-  "name": "sparkling-my-greeting",
   "packageName": "com.tiktok.sparkling.methods.mygreeting",
   "moduleName": "MyGreeting",
-  "androidDsl": "kts"
+  "androidDsl": "kts",
+  "ios": {
+    "moduleName": "MyGreeting",
+    "podspecPath": "ios/Sparkling-MyGreeting.podspec"
+  },
+  "projectName": "sparkling-my-greeting"
 }
 ```
 
@@ -48,7 +54,7 @@ sparkling-my-greeting/
 你只需编写**函数声明**和**接口** —— 不需要写实现。
 
 ```ts
-// src/my-greeting/my-greeting.d.ts
+// src/method.d.ts
 
 export interface HelloRequest {
   /** 要问候的名称 */
@@ -93,17 +99,18 @@ declare function hello(
 
 ```bash
 cd sparkling-my-greeting
-npx sparkling-method-cli codegen
+npm install
+npm run codegen
 ```
 
 这会读取 `src/` 下的所有 `.d.ts` 文件并生成：
 
 | 生成文件 | 描述 |
 | --- | --- |
-| `android/.../AbsMyGreetingHelloMethodIDL.kt` | 带有类型化输入/输出模型的抽象 Kotlin 类 |
-| `ios/.../SPKMyGreetingHelloMethodIDL.swift` | 带有类型化参数/结果模型的 Swift 类 |
-| `src/my-greeting/my-greeting.ts` | TypeScript 实现（调用 `pipe.call(...)`） |
-| `generated/metadata/my-greeting.json` | 工具链使用的元数据 |
+| `android/.../AbsHelloMethodIDL.kt` | 带有类型化输入/输出模型的抽象 Kotlin 类 |
+| `ios/.../HelloIDL.swift` | 带有类型化参数/结果模型的 Swift 类 |
+| `src/hello/hello.ts` | TypeScript 实现（调用 `pipe.call(...)`） |
+| `generated/metadata/hello.json` | 工具链使用的元数据 |
 | `index.ts` | 更新后的导出 |
 
 **不应手动编辑生成的文件。** 如果需要更改 API，
@@ -119,28 +126,42 @@ npx sparkling-method-cli codegen
 创建继承生成的抽象类的具体实现：
 
 ```kotlin
-// android/src/main/java/com/.../MyGreetingHelloMethod.kt
-package com.tiktok.sparkling.methods.mygreeting
+// android/src/main/java/com/tiktok/sparkling/methods/mygreeting/mygreeting/hello/MyGreetingHelloMethod.kt
+package com.tiktok.sparkling.methods.mygreeting.mygreeting.hello
 
-class MyGreetingHelloMethod : AbsMyGreetingHelloMethodIDL() {
+import com.tiktok.sparkling.method.registry.core.BridgePlatformType
+import com.tiktok.sparkling.method.registry.core.model.idl.CompletionBlock
+import com.tiktok.sparkling.method.registry.core.utils.createXModel
 
-    override fun execute(
-        input: IDLMethodMyGreetingHelloInputModel,
-        callback: IDLMethodCallback<IDLMethodMyGreetingHelloResultModel>
+class MyGreetingHelloMethod : AbsHelloMethodIDL() {
+    override fun handle(
+        params: IDLMethodHelloInputModel,
+        callback: CompletionBlock<IDLMethodHelloResultModel>,
+        type: BridgePlatformType,
     ) {
-        val name = input.name
-        val style = input.style ?: "formal"
-
-        val greeting = when (style) {
-            "casual" -> "Hey $name!"
-            else -> "Hello, $name. How do you do?"
-        }
-
-        callback.onSuccess(
-            IDLMethodMyGreetingHelloResultModel(greeting = greeting)
-        )
+        val result = IDLMethodHelloResultModel::class.java.createXModel()
+        result.greeting =
+            when (params.style) {
+                "casual" -> "Hey ${params.name}!"
+                else -> "Hello, ${params.name}. How do you do?"
+            }
+        callback.onSuccess(result)
     }
 }
+```
+
+在模块的 `android/build.gradle.kts` 中添加 Sparkling Method SDK：
+
+```kotlin
+dependencies {
+    implementation("com.tiktok.sparkling:sparkling-method:<version>")
+}
+```
+
+在应用启动时注册该方法，与 router 方法放在一起：
+
+```kotlin
+SparklingBridgeManager.registerIDLMethod(MyGreetingHelloMethod::class.java)
 ```
 
 #### iOS（Swift）
@@ -148,30 +169,31 @@ class MyGreetingHelloMethod : AbsMyGreetingHelloMethodIDL() {
 创建继承生成类的具体实现：
 
 ```swift
-// ios/Sources/Core/MyGreetingHelloMethod.swift
+// ios/Source/Core/MyGreeting/Hello/HelloMethod.swift
 import SparklingMethod
 
-class MyGreetingHelloMethod: SPKMyGreetingHelloMethodIDL {
-
-    override func execute(
-        params: SPKMyGreetingHelloParamModel,
-        callback: MethodCallback?
+@objc(MyGreetingHelloMethod)
+public final class MyGreetingHelloMethod: SPKHelloMethod {
+    public override func invoke(
+        withParamModel paramModel: SPKMethodModel?,
+        completionHandler: SPKMethodCompletionHandler?
     ) {
-        let name = params.name
-        let style = params.style ?? "formal"
-
-        let greeting: String
-        switch style {
-        case "casual":
-            greeting = "Hey \(name)!"
-        default:
-            greeting = "Hello, \(name). How do you do?"
+        guard let params = paramModel as? SPKHelloMethodParamModel, let name = params.name else {
+            completionHandler?(nil, SPKMethodStatus(statusCode: .invalidParameter))
+            return
         }
-
-        callback?.success(data: ["greeting": greeting])
+        let result: SPKHelloMethodResultModel = SPKHelloMethodResultModel()
+        result.greeting = params.style == "casual" ? "Hey \(name)!" : "Hello, \(name). How do you do?"
+        completionHandler?(result, nil)
     }
 }
+
+@SPKGlobalMethod
+extension MyGreetingHelloMethod {}
 ```
+
+`@SPKGlobalMethod` 负责注册方法，生成的 podspec 已经配置好它的编译插件。
+result model 对应 JavaScript 收到的 `data`。要返回失败，请传入 `SPKMethodStatus`，不传 result。
 
 ### 构建并通过 autolink 测试
 
@@ -224,7 +246,7 @@ hello({ name: 'Sparkling', style: 'casual' }, (res) => {
 
 当 Method 准备好发布时：
 
-1. 更新 `package.json` 中的版本号和元数据
+1. 更新 `package.json` 中的版本号和元数据，并删除 `"private": true`
 2. 确认 `files` 字段包含所有必要的产物：
 
 ```json

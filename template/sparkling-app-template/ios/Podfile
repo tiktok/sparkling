@@ -154,6 +154,10 @@ post_integrate do |installer|
         if target.name == 'LynxDevtool'
           config.build_settings['HEADER_SEARCH_PATHS'] = ['$(inherited)', '"$(PODS_ROOT)/LynxServiceAPI"']
         end
+        # SparklingGoInHouse builds two PrimJS variants, and an archive writes both to one path.
+        if target.name.start_with?('PrimJS')
+          config.build_settings['UNINSTALLED_PRODUCTS_DIR'] = '$(OBJROOT)/UninstalledProducts/$(TARGET_NAME)'
+        end
       end
     end
     project.save

@@ -21,7 +21,7 @@ npm install sparkling-method-cli@latest --save-dev
 
 ```bash
 # Create a new method module
-sparkling-method-cli init my-method
+sparkling-method-cli init sparkling-my-method
 
 # Generate native code from TypeScript definitions
 sparkling-method-cli codegen
@@ -35,7 +35,7 @@ When developing inside the Sparkling monorepo, see [LOCAL_TESTING.md](./LOCAL_TE
 
 ## Workflow
 
-1. Create method module: `sparkling-method-cli init my-method`
+1. Create method module: `sparkling-method-cli init sparkling-my-method`
 2. Define TypeScript interfaces in `src/*.d.ts`
 3. Generate native code: `sparkling-method-cli codegen`
 4. Implement native handlers in `android/` and `ios/`

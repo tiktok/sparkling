@@ -12,34 +12,60 @@ Sparkling 方法包（如 `sparkling-navigation` 和 `sparkling-storage`）通�
 ## 注册方法（全局或局部）
 
 核心类型：
-- `MethodPipe`：执行方法和触发事件
-- `MethodRegistry`：存放已注册的方法
-- `PipeMethod`：方法实现的基类
+- `SPKMethod`：方法实现的基类
+- `SPKMethodModel`：参数和结果的基类
+- `SPKMethodRuntime`：查找并执行方法，发布事件
+- `SPKMethodRegistry`：存放已注册的方法
 
 常见模式：
 
-1) **自动注册所有全局方法**（模板方式）：
+1) **声明全局方法**，所有容器都能调用：
 
 ```swift
-MethodRegistry.autoRegisterGlobalMethods()
+import SparklingMethod
+
+@objc(HelloMethod)
+public final class HelloMethod: SPKMethod {
+    public override class func methodName() -> String? { "greeting.hello" }
+    public override var methodName: String? { Self.methodName() }
+
+    public override func invoke(
+        withParamModel paramModel: SPKMethodModel?,
+        completionHandler: SPKMethodCompletionHandler?
+    ) {
+        completionHandler?(nil, nil) // status 为 nil 表示成功
+    }
+}
+
+@SPKGlobalMethod
+extension HelloMethod {}
 ```
 
-2) **手动注册方法类型**：
+创建第一个 Sparkling Lynx 容器时，会注册已声明的方法。使用 `@SPKGlobalMethod` 的 Target 需要依赖
+`SparklingMethod/Macros`，并加载它的编译插件。请参照
+[`Sparkling-Router.podspec`](https://github.com/tiktok/sparkling/blob/main/packages/methods/sparkling-navigation/ios/Sparkling-Router.podspec)
+中的 `pod_target_xcconfig`。
+
+2) **只为某个容器注册方法**，不需要宏：
 
 ```swift
-MethodRegistry.global.register(methodType: MyMethod.self)
+let context = SPKContext()
+context.pipeMethodInstances = [HelloMethod()]
 ```
 
-3) **在特定管道实例上注册方法**：
+3) **在自己的 runtime 上注册方法**，适用于不使用 Sparkling 容器的宿主：
 
 ```swift
-let pipe = MethodPipe()
-pipe.register(localMethod: MyMethod())
+let runtime = SPKMethodRuntime()
+runtime.registerGlobalMethod(HelloMethod())
+runtime.registerDeclaredGlobalMethodsLazily(true) // 查找 @SPKGlobalMethod 声明
 ```
 
 ## Lynx 集成（容器绑定）
 
-Sparkling 的 Lynx 容器封装会自动设置方法管道集成：
+Sparkling 为每个 Lynx 容器创建一个 `SPKMethodRuntime`，并与页面连接。局部方法只属于该容器，全局方法由所有容器共享。
 
-- `MethodPipe.setupLynxPipe(config:)` 在 Lynx 视图初始化时被调用。
-- `MethodPipe(withLynxView:)` 为每个容器创建以处理调用/事件。
+## 从旧版本迁移
+
+2.1.0 移除了 `MethodPipe`、`MethodRegistry` 和 `PipeMethod`。请把 `PipeMethod` 子类改为 `SPKMethod` 子类，
+并用 `@SPKGlobalMethod` 代替 `MethodRegistry.autoRegisterGlobalMethods()`。

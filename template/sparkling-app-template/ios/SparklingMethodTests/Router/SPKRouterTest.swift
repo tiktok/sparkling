@@ -18,15 +18,10 @@ class SPKRouterTest: XCTestCase {
 
     func testCloseMethodModels() {
         let method = CloseMethod()
-        XCTAssertTrue(method.paramsModelClass is CloseMethodParamModel.Type)
-        XCTAssertTrue(method.resultModelClass is EmptyMethodModelClass.Type)
+        XCTAssertTrue(method.paramModelClass is CloseMethodParamModel.Type)
     }
 
     func testCloseMethodParamModelJSONMapping() {
-        let paramModel = CloseMethodParamModel()
-        paramModel.containerID = "test-container"
-        paramModel.animated = true
-
         XCTAssertEqual(
             CloseMethodParamModel.jsonKeyPathsByPropertyKey() as? [String: String],
             [
@@ -45,13 +40,10 @@ class SPKRouterTest: XCTestCase {
 
     func testOpenMethodModels() {
         let method = OpenMethod()
-        XCTAssertTrue(method.paramsModelClass is OpenMethodParamModel.Type)
-        XCTAssertTrue(method.resultModelClass is EmptyMethodModelClass.Type)
+        XCTAssertTrue(method.paramModelClass is OpenMethodParamModel.Type)
     }
 
     func testOpenMethodParamModelJSONMapping() {
-        let paramModel = OpenMethodParamModel()
-
         XCTAssertEqual(
             OpenMethodParamModel.jsonKeyPathsByPropertyKey() as? [String: String],
             [
@@ -66,7 +58,7 @@ class SPKRouterTest: XCTestCase {
     }
 
     func testOpenMethodParamModelDefaultValues() {
-        let paramModel = OpenMethodParamModel()
+        let paramModel: OpenMethodParamModel = OpenMethodParamModel()
         paramModel.scheme = "test-scheme"
 
         XCTAssertFalse(paramModel.replace)
@@ -75,7 +67,7 @@ class SPKRouterTest: XCTestCase {
     }
 
     func testOpenMethodParamModelAllFields() {
-        let paramModel = OpenMethodParamModel()
+        let paramModel: OpenMethodParamModel = OpenMethodParamModel()
         paramModel.scheme = "test-scheme"
         paramModel.replace = true
         paramModel.replaceType = "all"

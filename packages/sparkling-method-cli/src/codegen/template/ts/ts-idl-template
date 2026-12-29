@@ -5,17 +5,22 @@
 {{#extraInterfaces}}
 {{#description}}
 /**
- * {{description}}
+ * {{{description}}}
  */
 {{/description}}
 export interface {{name}} {
 {{#fields}}
-  {{#description}}
+  {{#hasComment}}
   /**
-   * {{description}}
+   {{#description}}
+   * {{{description}}}
+   {{/description}}
+   {{#defaultValue}}
+   * @default {{{defaultValue}}}
+   {{/defaultValue}}
    */
-  {{/description}}
-  {{name}}{{#optional}}?{{/optional}}: {{type}};
+  {{/hasComment}}
+  {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
 
@@ -23,17 +28,22 @@ export interface {{name}} {
 {{#requestInterface}}
 {{#description}}
 /**
- * {{description}}
+ * {{{description}}}
  */
 {{/description}}
 export interface {{name}} {
 {{#fields}}
-  {{#description}}
+  {{#hasComment}}
   /**
-   * {{description}}
+   {{#description}}
+   * {{{description}}}
+   {{/description}}
+   {{#defaultValue}}
+   * @default {{{defaultValue}}}
+   {{/defaultValue}}
    */
-  {{/description}}
-  {{name}}{{#optional}}?{{/optional}}: {{type}};
+  {{/hasComment}}
+  {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
 
@@ -41,26 +51,23 @@ export interface {{name}} {
 {{#responseInterface}}
 {{#description}}
 /**
- * {{description}}
+ * {{{description}}}
  */
 {{/description}}
 export interface {{name}} {
 {{#fields}}
-  {{#description}}
+  {{#hasComment}}
   /**
-   * {{description}}
+   {{#description}}
+   * {{{description}}}
+   {{/description}}
+   {{#defaultValue}}
+   * @default {{{defaultValue}}}
+   {{/defaultValue}}
    */
-  {{/description}}
-  {{name}}{{#optional}}?{{/optional}}: {{type}};
+  {{/hasComment}}
+  {{name}}{{#optional}}?{{/optional}}: {{{type}}};
 {{/fields}}
 }
 
 {{/responseInterface}}
-/**
- * {{methodName}} method
-{{#hasRequestParams}}
- * @param params - The request parameters
-{{/hasRequestParams}}
- * @param callback - Callback function to handle the response
- */
-declare function {{methodCamelCase}}({{#hasRequestParams}}params: {{requestInterface.name}}, {{/hasRequestParams}}callback: (result: {{responseInterface.name}}) => void): void;

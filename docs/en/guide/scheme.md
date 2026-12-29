@@ -90,16 +90,19 @@ open(
 
 ## Usage from native code
 
-On the native side, you open scheme URLs through the Sparkling SDK router:
+On the native side, you open scheme URLs through the Sparkling SDK:
 
 **Android (Kotlin)**:
 ```kotlin
-SparklingRouter.open(context, "hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail")
+val ctx = SparklingContext().apply {
+  scheme = "hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail"
+}
+Sparkling.build(context, ctx).navigate()
 ```
 
 **iOS (Swift)**:
 ```swift
-SparklingRouter.open("hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail")
+SPKRouter.open(withURL: "hybrid://lynxview_page?bundle=detail.lynx.bundle&title=Detail", context: nil)
 ```
 
 ## Encoding tips

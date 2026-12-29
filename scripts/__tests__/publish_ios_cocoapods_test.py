@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 
 SCRIPTS = Path(__file__).resolve().parents[1]
@@ -108,6 +109,17 @@ class PodArtifactsTest(unittest.TestCase):
             build.check_preserve_paths({"name": "Pod", "preserve_paths": "Release/x", "subspecs": [{"name": "A"}]})
         build.check_preserve_paths({"name": "Pod", "preserve_paths": "Release/x"})
         build.check_preserve_paths({"name": "Pod", "subspecs": [{"name": "A", "preserve_paths": "Release/x"}]})
+
+    def test_rejects_a_macro_binary_without_both_architectures(self):
+        build = load("build_ios_pod_artifacts")
+        for archs, accepted in (("x86_64 arm64\n", True), ("arm64\n", False), ("", False)):
+            lipo = subprocess.CompletedProcess([], 0, stdout=archs, stderr="")
+            with self.subTest(archs=archs), mock.patch.object(build.subprocess, "run", return_value=lipo):
+                if accepted:
+                    build.check_macro_archs(Path("SparklingMacro"))
+                else:
+                    with self.assertRaises(SystemExit):
+                        build.check_macro_archs(Path("SparklingMacro"))
 
     def test_archive_ships_what_the_method_prepare_command_needs(self):
         build = load("build_ios_pod_artifacts")

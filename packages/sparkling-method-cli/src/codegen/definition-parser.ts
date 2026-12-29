@@ -115,10 +115,12 @@ function collectInterfacesForMethod(
   const names = new Set<string>();
   summaries.forEach((summary) => gatherInterfaceNames(summary, names));
   const interfaces: Record<string, ObjectDefinition> = {};
+  // A Set also visits names that are added while iterating, so nested interfaces are included.
   names.forEach((name) => {
     const definition = resolveInterface(name, typeNodes, cache);
     if (definition) {
       interfaces[name] = definition;
+      definition.fields.forEach((field) => gatherInterfaceNames(field.type, names));
     }
   });
   return interfaces;
@@ -447,4 +449,26 @@ export function collectReferencedObjects(
   walk(method.request);
   walk(method.response);
   return results;
+}
+
+/**
+ * The runtime adds `code` and `msg` and puts the native result under `data`, so the
+ * result model of a `{ code, msg, data }` response only describes `data`.
+ */
+export function resultPayload(
+  response: ObjectDefinition,
+  interfaces: Record<string, ObjectDefinition>
+): ObjectDefinition {
+  const names = response.fields.map((field) => field.name);
+  if (!names.includes('code') || !names.includes('msg')) {
+    return response;
+  }
+  const data = response.fields.find((field) => field.name === 'data');
+  if (data?.type.kind === 'object') {
+    return { ...response, fields: data.type.fields };
+  }
+  if (data?.type.kind === 'reference' && interfaces[data.type.name]) {
+    return { ...response, fields: interfaces[data.type.name].fields };
+  }
+  return { ...response, fields: response.fields.filter((field) => field.name !== 'code' && field.name !== 'msg') };
 }

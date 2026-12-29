@@ -7,26 +7,30 @@ For the `hybrid://...` URL format, see [Scheme](./scheme).
 ## Dependency (CocoaPods)
 
 ```ruby
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling', '2.0.0'
-pod 'SparklingMacro', '2.0.0'
+pod 'Sparkling', '2.1.0-rc.39'
+pod 'SparklingMacro', '2.1.0-rc.39'
 ```
+
+See [Integrate Sparkling into an existing app](../guide/get-started/integrate-sparkling-into-existing-app)
+for a complete `Podfile`, including the Lynx pods.
 
 ## Initialization
 
 ```swift
+import Sparkling
 import SparklingMacro
 
-SPKServiceRegister.registerAll()
+DefaultDIContainerProvider.inject()
 SPKExecuteAllPrepareBootTask()
 ```
 
-`SPKServiceRegister` is defined in your app target (see the template under
-`template/sparkling-app-template/ios/.../MethodServices/SPKServiceRegistrar.swift`).
-`SPKExecuteAllPrepareBootTask()` is provided by `SparklingMacro`, so your app target
-must depend on `SparklingMacro` and import it before calling this function.
+Call both before you create the first container. `DefaultDIContainerProvider` is provided by
+`Sparkling` and `SPKExecuteAllPrepareBootTask()` by `SparklingMacro`, so your app target must
+depend on both pods.
 
 ## SPKRouter
 
@@ -46,15 +50,15 @@ Embeds Sparkling content as a subview. See [Containers — Embedded](../guide/co
 | Method / Property | Description |
 |-------------------|-------------|
 | `SPKContainerView(frame:)` | Creates a container view with the given frame. |
-| `load(withURL:context:forceInitKitView:)` | Loads content from a scheme URL string. |
-| `load(withParams:context:forceInitKitView:)` | Loads content from an `SPKHybridSchemeParam`. |
-| `reload(context:)` | Reloads the current content. |
+| `load(withURL:_:_:)` | Loads content from a scheme URL string. |
+| `load(withParams:_:forceInitKitView:)` | Loads content from an `SPKHybridSchemeParam`. |
+| `reload(_:)` | Reloads the current content. |
 | `handleViewDidAppear()` | Forwards appear event to Lynx runtime. **Must be called by hosting VC.** |
 | `handleViewDidDisappear()` | Forwards disappear event to Lynx runtime. **Must be called by hosting VC.** |
 | `send(event:params:callback:)` | Sends a custom event to the Lynx page. |
 | `config(withGlobalProps:)` | Sets initial global props. |
 | `update(withGlobalProps:)` | Updates global props at runtime. |
-| `sparkContentMode` | Sizing mode: `FixedSize` (default), `FixedWidth`, `FixedHeight`, `FitSize`. |
+| `sparkContentMode` | Sizing mode: `.SPKContainerViewContentModeFixedSize` (default), `.SPKContainerViewContentModeFixedWidth`, `.SPKContainerViewContentModeFixedHeight`, `.SPKContainerViewContentModeFitSize`. |
 | `preferredLayoutSize` | Intrinsic content size after loading (useful with non-fixed modes). |
 | `containerID` | Unique identifier for this container instance. |
 | `loadState` | Current loading state (`NotLoad`, `Loading`, `Loaded`, `Failed`). |

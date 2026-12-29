@@ -8,10 +8,8 @@ export interface ShowToastRequest {
 }
 
 export interface ShowToastResponse {
-  /**
-   * @default true
-   */
-  success: boolean;
+  code: number;
+  msg: string;
 }
 
 declare function showToast(params: ShowToastRequest, callback: (result: ShowToastResponse) => void): void;

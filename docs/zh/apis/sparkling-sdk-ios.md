@@ -7,26 +7,29 @@
 ## 依赖（CocoaPods）
 
 ```ruby
+source 'https://github.com/lynx-family/Specs.git'
 source 'https://raw.githubusercontent.com/tiktok/sparkling/pod-specs/'
 source 'https://cdn.cocoapods.org/'
 
-pod 'Sparkling', '2.0.0'
-pod 'SparklingMacro', '2.0.0'
+pod 'Sparkling', '2.1.0-rc.39'
+pod 'SparklingMacro', '2.1.0-rc.39'
 ```
+
+包含 Lynx 依赖的完整 `Podfile` 请参阅
+[集成到现有应用](../guide/get-started/integrate-sparkling-into-existing-app)。
 
 ## 初始化
 
 ```swift
+import Sparkling
 import SparklingMacro
 
-SPKServiceRegister.registerAll()
+DefaultDIContainerProvider.inject()
 SPKExecuteAllPrepareBootTask()
 ```
 
-`SPKServiceRegister` 通常在你的 App Target 中定义（参见模板
-`template/sparkling-app-template/ios/.../MethodServices/SPKServiceRegistrar.swift`）。
-`SPKExecuteAllPrepareBootTask()` 由 `SparklingMacro` 提供，因此你的 App Target
-需要依赖 `SparklingMacro` 并在调用前先 `import SparklingMacro`。
+在创建第一个容器之前调用这两个函数。`DefaultDIContainerProvider` 由 `Sparkling` 提供，
+`SPKExecuteAllPrepareBootTask()` 由 `SparklingMacro` 提供，因此你的 App Target 需要同时依赖这两个 pod。
 
 ## SPKRouter
 
@@ -46,15 +49,15 @@ SPKExecuteAllPrepareBootTask()
 | 方法 / 属性 | 说明 |
 |-------------|------|
 | `SPKContainerView(frame:)` | 创建指定 frame 的容器视图。 |
-| `load(withURL:context:forceInitKitView:)` | 通过 scheme URL 字符串加载内容。 |
-| `load(withParams:context:forceInitKitView:)` | 通过 `SPKHybridSchemeParam` 加载内容。 |
-| `reload(context:)` | 重新加载当前内容。 |
+| `load(withURL:_:_:)` | 通过 scheme URL 字符串加载内容。 |
+| `load(withParams:_:forceInitKitView:)` | 通过 `SPKHybridSchemeParam` 加载内容。 |
+| `reload(_:)` | 重新加载当前内容。 |
 | `handleViewDidAppear()` | 转发 appear 事件到 Lynx 运行时。**宿主 VC 必须调用。** |
 | `handleViewDidDisappear()` | 转发 disappear 事件到 Lynx 运行时。**宿主 VC 必须调用。** |
 | `send(event:params:callback:)` | 向 Lynx 页面发送自定义事件。 |
 | `config(withGlobalProps:)` | 设置初始 globalProps。 |
 | `update(withGlobalProps:)` | 运行时更新 globalProps。 |
-| `sparkContentMode` | 尺寸模式：`FixedSize`（默认）、`FixedWidth`、`FixedHeight`、`FitSize`。 |
+| `sparkContentMode` | 尺寸模式：`.SPKContainerViewContentModeFixedSize`（默认）、`.SPKContainerViewContentModeFixedWidth`、`.SPKContainerViewContentModeFixedHeight`、`.SPKContainerViewContentModeFitSize`。 |
 | `preferredLayoutSize` | 加载完成后的内容固有尺寸（非固定模式下使用）。 |
 | `containerID` | 容器实例的唯一标识符。 |
 | `loadState` | 当前加载状态（`NotLoad`、`Loading`、`Loaded`、`Failed`）。 |
