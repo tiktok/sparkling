@@ -89,6 +89,19 @@ class PublishSpecsTest(unittest.TestCase):
         self.assertNotEqual(self.publish(VERSION).returncode, 0)
         self.assertEqual(self.remote_git("for-each-ref"), "")
 
+    def test_check_published_reports_whether_the_version_exists(self):
+        output = self.root / "output"
+        with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
+            self.assertEqual(self.publish(VERSION, "--check-published").returncode, 0)
+            self.assertEqual(self.remote_git("for-each-ref"), "")
+            self.assertEqual(self.publish(VERSION).returncode, 0)
+            self.assertEqual(self.publish(VERSION, "--check-published").returncode, 0)
+        self.assertEqual(output.read_text().split(), ["already_published=false", "already_published=true"])
+
+    def test_check_published_fails_when_the_specs_cannot_be_read(self):
+        self.remote = self.root / "missing.git"
+        self.assertNotEqual(self.publish(VERSION, "--check-published").returncode, 0)
+
     def test_check_auth_does_not_change_the_repository(self):
         result = self.publish("--check-auth")
         self.assertEqual(result.returncode, 0, result.stderr)

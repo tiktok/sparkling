@@ -14,12 +14,15 @@ version.
 
 Usage:
   python3 scripts/publish_ios_cocoapods.py <version> [--artifacts-dir <dir>] [--dry-run]
+  python3 scripts/publish_ios_cocoapods.py <version> --check-published
   python3 scripts/publish_ios_cocoapods.py --check-auth
 
 Modes:
-  (default)     Commit the podspecs and push them.
-  --dry-run     Print the publish plan without reading artifacts or using git.
-  --check-auth  Verify that the token can push, without changing the repository.
+  (default)          Commit the podspecs and push them.
+  --dry-run          Print the publish plan without reading artifacts or using git.
+  --check-published  Report whether the pods of <version> are already published,
+                     as `already_published` in $GITHUB_OUTPUT.
+  --check-auth       Verify that the token can push, without changing the repository.
 
 Requirements:
   - GITHUB_TOKEN env var with write access to the repository contents
@@ -172,6 +175,24 @@ def publish(remote: str, branch: str, specs: dict, version: str, env: dict) -> N
     die(f"Could not push to {remote}:\n{last_error}")
 
 
+def check_published(remote: str, branch: str, pod_names: list, version: str, env: dict) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        specs_dir = Path(tmp) / "specs"
+        checkout_specs(remote, branch, specs_dir, env)
+        missing = [
+            pod_name for pod_name in pod_names
+            if not (specs_dir / "Specs" / pod_name / version / f"{pod_name}.podspec.json").is_file()
+        ]
+    if missing and len(missing) < len(pod_names):
+        die(f"{version} is only partly published, missing: {', '.join(missing)}")
+    published = not missing
+    info(f"iOS pods {version} are {'already' if published else 'not yet'} published")
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as file:
+            file.write(f"already_published={str(published).lower()}\n")
+
+
 def check_auth(remote: str, branch: str, env: dict) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         specs_dir = Path(tmp) / "specs"
@@ -195,6 +216,8 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true",
                       help="Print the publish plan without reading artifacts or using git")
+    mode.add_argument("--check-published", action="store_true",
+                      help="Report whether the version is already published")
     mode.add_argument("--check-auth", action="store_true",
                       help="Verify push access without changing the repository")
     args = parser.parse_args()
@@ -213,6 +236,10 @@ def main() -> None:
         die(f"Invalid version format: '{version}' (expected e.g. 2.1.0 or 2.1.0-rc.12)")
 
     pod_names = load_pod_names()
+    if args.check_published:
+        check_published(args.remote, branch, pod_names, version, git_env(token))
+        return
+
     info(f"Publishing iOS podspecs {version} to {args.remote} ({branch})")
     if args.dry_run:
         for pod_name in pod_names:

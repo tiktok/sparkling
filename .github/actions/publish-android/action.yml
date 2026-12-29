@@ -92,3 +92,22 @@ runs:
         chmod +x scripts/publish-android-maven.sh
         ./scripts/publish-android-maven.sh ${{ inputs.version }} --skip-tests
         echo "✅ Android SDK published to Maven Central successfully"
+
+    # The npm packages and the app template depend on these exact versions, so
+    # the jobs that publish them must not start before they can be downloaded.
+    - name: Wait for the artifacts on Maven Central
+      shell: bash
+      run: |
+        VERSION="${{ inputs.version }}"
+        deadline=$((SECONDS + 3600))
+        for artifact in sparkling-method sparkling sparkling-debug-tool; do
+          url="https://repo1.maven.org/maven2/com/tiktok/sparkling/${artifact}/${VERSION}/${artifact}-${VERSION}.pom"
+          until curl -sf -o /dev/null "$url"; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::${artifact} ${VERSION} is not available on Maven Central after 60 minutes. Check https://central.sonatype.com/publishing/deployments, then re-run this job."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "✅ ${artifact} ${VERSION} is available"
+        done
