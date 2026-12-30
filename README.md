@@ -13,6 +13,7 @@
   - [Code of Conduct](#code-of-conduct)
   - [Contributing Guide](#contributing-guide)
 - [Maintainers](#maintainers)
+- [Star History](#star-history)
 - [License](#license)
 
 ## About Sparkling
@@ -57,6 +58,17 @@ Please refer to our [contributing guide][contributing] for details.
 
 For bug reports, feature requests, and maintenance discussions, please open an issue in this repository.
 
+## Star History
+
+<p align="center">
+  <a href="https://www.star-history.com/#tiktok/sparkling&Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tiktok/sparkling&type=Date&theme=dark" />
+      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tiktok/sparkling&type=Date" />
+      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=tiktok/sparkling&type=Date" />
+    </picture>
+  </a>
+</p>
 
 ## License
 Sparkling is Apache licensed, as found in the [`LICENSE`](/LICENSE) file.
