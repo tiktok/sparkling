@@ -53,6 +53,13 @@ This package calls:
 - `storage.setItem`
 - `storage.getItem`
 
+The Android and iOS storage modules and the HarmonyOS template also implement the native bridge method `storage.removeItem`. Call it through `sparkling-method`:
+
+```ts
+import pipe from 'sparkling-method';
+await pipe.callAsync('storage.removeItem', { key: 'token', biz: 'demo' });
+```
+
 Your host app must register native implementations for these methods. See
 [Sparkling Method SDK](../sparkling-method-android) / [iOS](../sparkling-method-ios).
 

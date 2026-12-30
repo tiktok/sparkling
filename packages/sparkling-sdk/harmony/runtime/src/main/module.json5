@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "sparkling",
+    "type": "har",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ]
+  }
+}

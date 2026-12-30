@@ -60,3 +60,23 @@ coverage-reports/
 
 # Python
 __pycache__/
+
+extensions/harmony/template/harmony/**/oh_modules/
+extensions/harmony/template/harmony/**/build/
+extensions/harmony/template/harmony/.hvigor/
+extensions/harmony/template/harmony/**/.cxx/
+extensions/harmony/template/harmony/**/BuildProfile.ets
+extensions/harmony/template/harmony/.idea/
+extensions/harmony/template/harmony/.preview/
+extensions/harmony/template/harmony/local.properties
+extensions/harmony/template/harmony/entry/src/main/resources/rawfile/sparkling/
+extensions/harmony/template/harmony/**/*.p12
+extensions/harmony/template/harmony/**/*.p7b
+extensions/harmony/template/harmony/**/*.cer
+
+packages/sparkling-sdk/harmony/**/oh_modules/
+packages/sparkling-sdk/harmony/**/build/
+packages/sparkling-sdk/harmony/.hvigor/
+packages/sparkling-sdk/harmony/**/.cxx/
+packages/sparkling-sdk/harmony/**/BuildProfile.ets
+packages/sparkling-sdk/harmony/local.properties

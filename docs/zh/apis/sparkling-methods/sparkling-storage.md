@@ -53,6 +53,13 @@ getItem({ key: 'token', biz: 'demo' }, (res) => {
 - `storage.setItem`
 - `storage.getItem`
 
+Android、iOS 的存储模块和 HarmonyOS 模板还提供原生桥接方法 `storage.removeItem`。可通过 `sparkling-method` 调用：
+
+```ts
+import pipe from 'sparkling-method';
+await pipe.callAsync('storage.removeItem', { key: 'token', biz: 'demo' });
+```
+
 你的宿主应用必须注册这些方法的原生实现。参阅
 [Sparkling Method SDK](../sparkling-method-android) / [iOS](../sparkling-method-ios)。
 

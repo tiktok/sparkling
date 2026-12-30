@@ -3,7 +3,7 @@
 Global properties injected by the Sparkling native SDK into every Lynx
 container. Access these at runtime via `lynx.__globalProps`.
 
-The native layer (iOS / Android) populates these values before the Lynx
+The set of available fields depends on the host platform. The native layer populates initial values before the Lynx
 bundle starts executing. Some fields are **stable** (set once on app
 launch) and some are **unstable** (may change per container or over time).
 
@@ -59,7 +59,7 @@ Equivalent to `safeAreaInsets.bottom` on iOS.
 
 #### Platform
 
-iOS
+iOS, HarmonyOS
 
 ***
 
@@ -90,11 +90,11 @@ contentHeight: number;
 ```
 
 Available content height, excluding top and bottom safe areas.
-Computed as `screenHeight - topHeight - bottomHeight`.
+On iOS this is `screenHeight - topHeight - bottomHeight`. HarmonyOS subtracts the remaining insets from the Lynx viewport height.
 
 #### Platform
 
-iOS
+iOS, HarmonyOS
 
 ***
 
@@ -212,7 +212,7 @@ Height of the system navigation bar in logical points.
 
 #### Platform
 
-Android
+Android, HarmonyOS
 
 ***
 
@@ -240,6 +240,7 @@ os: string;
 Operating system identifier.
 - `"ios"` on iOS
 - `"android"` on Android
+- `"harmony"` in the HarmonyOS template
 
 ***
 
@@ -296,7 +297,7 @@ safeAreaHeight: number;
 ```
 
 Safe-area height. On iOS this equals `safeAreaInsets.top`;
-on Android it is derived from screen metrics.
+on Android it is derived from screen metrics. HarmonyOS reports the top inset that overlaps the Lynx viewport.
 
 ***
 
@@ -306,7 +307,7 @@ on Android it is derived from screen metrics.
 screenHeight: number;
 ```
 
-Screen height in logical points (dp on Android, pt on iOS).
+Screen height in logical points (dp on Android, pt on iOS, vp on HarmonyOS).
 
 ***
 
@@ -329,7 +330,7 @@ Possible values: `"Portrait"`, `"PortraitUpsideDown"`, `"LandscapeLeft"`,
 screenWidth: number;
 ```
 
-Screen width in logical points (dp on Android, pt on iOS).
+Screen width in logical points (dp on Android, pt on iOS, vp on HarmonyOS).
 
 ***
 
@@ -379,4 +380,4 @@ Equivalent to `safeAreaInsets.top` on iOS.
 
 #### Platform
 
-iOS
+iOS, HarmonyOS

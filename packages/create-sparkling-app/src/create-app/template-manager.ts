@@ -37,7 +37,7 @@ export async function resolveCustomTemplate(templateInput: string, version?: str
     return resolveNpmTemplate(packageName, version);
   }
 
-  if (trimmedInput.startsWith('@') || (!trimmedInput.includes('/') && !trimmedInput.startsWith('http') && !trimmedInput.startsWith('.'))) {
+  if (trimmedInput.startsWith('@') || (!path.isAbsolute(trimmedInput) && !trimmedInput.includes('/') && !trimmedInput.startsWith('http') && !trimmedInput.startsWith('.'))) {
     return resolveNpmTemplate(trimmedInput, version);
   }
 

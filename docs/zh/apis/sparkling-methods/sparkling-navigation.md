@@ -31,12 +31,20 @@ open(
 ```
 
 `OpenOptions`：
+- `replace` 和 `replaceType` 控制关闭发起页的时机。默认的 `onlyCloseAfterOpenSucceed` 在打开失败时保留发起页；`alwaysCloseBeforeOpen` 先关闭发起页再加载目标；`alwaysCloseAfterOpen` 在尝试打开后关闭发起页，包括打开失败的情况。
+- `useSysBrowser` 请求在应用外打开网页。iOS 模板交给系统浏览器，HarmonyOS 模板将 HTTP(S) 链接交给系统，可能打开关联应用或浏览器。Android 模板将 scheme 交给宿主路由。
 - `interceptor?: string`
 - `extra?: object`
+
+在 HarmonyOS 上，如果发起页是栈中最后一页，`alwaysCloseBeforeOpen` 会先校验资源，再用一次导航操作替换该页。校验或替换失败时仍会关闭发起页。
 
 ### `close(params?, callback?)`
 
 关闭当前页面（或通过 ID 关闭指定容器）。
+
+HarmonyOS 模板中的 `close()` 关闭发起调用的容器，即使它已被其他页面覆盖。显式指定 `containerID` 可以关闭同一导航栈中的页面，未知 ID 会返回失败。传入 `animated: true` 可为栈顶页面播放关闭动画。
+
+在 HarmonyOS 上可用 `sparkling-method` 的 `pipe.on` 监听 `viewAppeared` 和 `viewDisappeared`。宿主也发送 iOS 名称 `kHybridKitEventViewDidAppear` 和 `kHybridKitEventViewDidDisappear`，同一业务操作只需订阅一组。`viewDisappearedWithType` 携带 `{ type }`，取值为 `covered`（被覆盖）、`destroy`（退出）或 `appResignActive`（进入后台）。
 
 示例：
 

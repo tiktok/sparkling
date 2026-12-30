@@ -67,6 +67,7 @@ jobs:
           pathspecs=(
             ':(glob)packages/playground/**'
             ':(glob)packages/sparkling-sdk/**'
+            ':(glob,exclude)packages/sparkling-sdk/harmony/**'
             ':(glob)packages/sparkling-method/**'
             ':(glob)packages/methods/**'
             ':(glob)packages/sparkling-debug-tool/**'

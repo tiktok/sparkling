@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { runIos } from '../commands/run-ios';
+import { buildProject } from '../commands/build';
 import { loadAppConfig } from '../config';
 import { runCommand } from '../utils/exec';
 
@@ -85,6 +86,7 @@ describe('runIos pod install options', () => {
     const dir = createIosProject();
 
     await runIos({ cwd: dir, skipCopy: false, podRepoUpdate: true });
+    expect(buildProject).toHaveBeenCalledWith(expect.objectContaining({ platform: 'ios' }));
 
     expect(runCommand).toHaveBeenCalledWith(
       'bundle',

@@ -7,10 +7,19 @@ import { relativeTo } from '../utils/paths';
 import { isVerboseEnabled, verboseLog } from '../utils/verbose';
 import { ui } from '../utils/ui';
 
+// The CLI default comes first. The starter also declares ios/LynxResources
+// even when only the Android host was generated.
+const defaultDestinations = {
+  android: ['android/app/src/main/assets'],
+  ios: ['ios/LynxResources/Assets', 'ios/LynxResources'],
+};
+
 export interface CopyAssetsOptions {
   source?: string;
+  platform?: 'android' | 'ios';
   androidDest?: string;
   iosDest?: string;
+  explicitDestinations?: Partial<Record<'android' | 'ios', boolean>>;
   cwd: string;
 }
 
@@ -25,15 +34,22 @@ function copyDir(src: string, dest: string) {
 
 export async function copyAssets(options: CopyAssetsOptions): Promise<void> {
   const source = path.resolve(options.cwd, options.source ?? 'dist');
-  const androidDest = path.resolve(options.cwd, options.androidDest ?? 'android/app/src/main/assets');
-  const iosDest = path.resolve(options.cwd, options.iosDest ?? 'ios/LynxResources/Assets');
-  if (isVerboseEnabled()) {
-    verboseLog(`Copy assets source: ${source}`);
-    verboseLog(`Android assets destination: ${androidDest}`);
-    verboseLog(`iOS assets destination: ${iosDest}`);
-  }
+  const targets = {
+    android: options.androidDest ?? defaultDestinations.android[0],
+    ios: options.iosDest ?? defaultDestinations.ios[0],
+  };
+  if (isVerboseEnabled()) verboseLog(`Copy assets source: ${source}`);
 
-  for (const dest of [androidDest, iosDest]) {
+  for (const platform of ['android', 'ios'] as const) {
+    if (options.platform && platform !== options.platform) continue;
+    const dest = path.resolve(options.cwd, targets[platform]);
+    // Only implicit defaults need an existing host. Custom staging paths can create it.
+    const isDefault = defaultDestinations[platform].some(
+      dir => path.relative(path.resolve(options.cwd, dir), dest) === '',
+    );
+    if (!options.explicitDestinations?.[platform] && isDefault && !fs.existsSync(path.resolve(options.cwd, platform))) {
+      continue;
+    }
     console.log(ui.info(`Copying ${relativeTo(options.cwd, source)} -> ${relativeTo(options.cwd, dest)}`));
     copyDir(source, dest);
   }

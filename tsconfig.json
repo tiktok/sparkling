@@ -18,6 +18,9 @@
   "exclude": [
     "node_modules",
     "dist",
+    "packages/sparkling-sdk/harmony",
+    "extensions/harmony",
+    ".e2e-artifacts",
     "**/*.spec.ts",
     "**/*.test.ts"
   ]

@@ -1,0 +1,6 @@
+{
+  "scripts": {
+    "build:harmony": "node harmony/build.mjs",
+    "run:harmony": "node harmony/build.mjs --run"
+  }
+}
